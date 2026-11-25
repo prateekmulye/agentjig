@@ -226,17 +226,17 @@ def load_catalog(paths: list[Path]) -> list[dict]:
 
 def render(prof: dict, rec: dict) -> str:
     g = ", ".join(f"{x['name']} ({x.get('vram_gb') or x.get('unified_gb', 0)} GB)" for x in prof["gpus"]) or "none detected"
-    lines = [f"Machine: {prof['os']}{' (WSL2)' if prof['wsl'] else ''} {prof['arch']} · {prof['cpu']} · {prof['cores']} cores · "
-             f"{prof['ram_gb']} GB RAM · GPU: {g}",
+    lines = [f"Machine: {prof['os']}{' (WSL2)' if prof['wsl'] else ''} {prof['arch']} | {prof['cpu']} | {prof['cores']} cores | "
+             f"{prof['ram_gb']} GB RAM | GPU: {g}",
              f"Runtimes found: {', '.join(f'{k} {v}' for k, v in prof['runtimes'].items()) or 'none'}",
-             f"Budgets (heuristic): GPU VRAM {rec['budgets']['vram_gb']} GB · unified {rec['budgets']['unified_gb']} GB · "
+             f"Budgets (heuristic): GPU VRAM {rec['budgets']['vram_gb']} GB | unified {rec['budgets']['unified_gb']} GB | "
              f"CPU {rec['budgets']['cpu_ram_gb']} GB", rec["vllm_note"], "",
              "Best fit per role: " + ", ".join(f"{k}: {v}" for k, v in rec["picks"].items()), "",
              f"{'model':28} {'role':16} {'params':>6} {'need':>6}  {'runtime':12} placement / license"]
     for r in sorted(rec["rows"], key=lambda r: (r["role"], float(r["params_b"] or 0))):
-        mark = "✓" if r["fits"] else "✗"
+        mark = "+" if r["fits"] else "-"
         lines.append(f"{mark} {r['id']:26} {r['role']:16} {str(r['params_b']):>6} {r['need_gb']:>5}G  {r['runtime']:12} "
-                     f"{r['placement']} · {r['license']}")
+                     f"{r['placement']} | {r['license']}")
     lines += ["", "Copilot (VS Code Chat): add a local model via the official Ollama extension or the Custom Endpoint",
               "provider pointing at http://localhost:11434/v1 (Ollama) or your vLLM server. Not used for inline completions;",
               "your org admin may disable bring-your-own-model by policy.", "", "Try (after approval at work):"]
@@ -248,7 +248,8 @@ def render(prof: dict, rec: dict) -> str:
             lines.append(f"  vllm serve {r['hf_repo']}        # {role} (OpenAI-compatible API on :8000)")
         elif r["hf_repo"]:
             lines.append(f"  # {role}: {r['hf_repo']}  ({r.get('runtime_hint') or r['runtime']})")
-    return "\n".join(lines)
+    # ASCII only: Windows consoles default to cp1252 and would crash on symbols
+    return "\n".join(lines).encode("ascii", "replace").decode("ascii")
 
 
 def main(argv=None) -> int:

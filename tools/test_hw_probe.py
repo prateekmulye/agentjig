@@ -96,7 +96,9 @@ class RealCatalogAndProbe(unittest.TestCase):
         for k in ("os", "arch", "ram_gb", "gpus", "runtimes"):
             self.assertIn(k, p)
         self.assertGreater(p["ram_gb"], 0)
-        hp.render(p, hp.recommend(p, hp.load_catalog([HERE / "model_catalog.json"])))
+        out = hp.render(p, hp.recommend(p, hp.load_catalog([HERE / "model_catalog.json"])))
+        out.encode("cp1252")                       # must print on a default Windows console
+        self.assertTrue(out.isascii())
 
 
 if __name__ == "__main__":
