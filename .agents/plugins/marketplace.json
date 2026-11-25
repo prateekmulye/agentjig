@@ -1,0 +1,44 @@
+{
+  "name": "agentjig",
+  "interface": {
+    "displayName": "agentjig"
+  },
+  "plugins": [
+    {
+      "name": "agentjig",
+      "source": {
+        "source": "local",
+        "path": "./plugins/agentjig"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    },
+    {
+      "name": "agentjig-microsoft365",
+      "source": {
+        "source": "local",
+        "path": "./plugins/agentjig-microsoft365"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    },
+    {
+      "name": "agentjig-manufacturing",
+      "source": {
+        "source": "local",
+        "path": "./plugins/agentjig-manufacturing"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

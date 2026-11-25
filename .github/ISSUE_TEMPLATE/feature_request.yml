@@ -1,0 +1,27 @@
+name: Feature, skill or pack request
+description: Propose a new skill, agent, pack, or guard rule
+labels: ["enhancement", "triage"]
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind
+      options: ["new skill", "new agent", "new pack (domain)", "guard rule", "improvement to existing", "docs"]
+    validations: { required: true }
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem, from the user's seat
+      description: Who is struggling with what? What do they do today?
+    validations: { required: true }
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: For a skill, include the trigger (when it should and shouldn't fire). For a guard rule, include commands that must be blocked AND look-alikes that must stay allowed.
+    validations: { required: true }
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Sources
+      description: Links to current docs or standards (with the date you read them). External facts need a source.

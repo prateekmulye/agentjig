@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="560" viewBox="0 0 1000 560" role="img" aria-labelledby="t d">
+  <title id="t">The production delivery loop</title>
+  <desc id="d">Ten stages with an exit gate at each: intake, research and data, requirements, design, review, redesign, build, test, release, learn, then repeat.</desc>
+  <style>
+    .card { fill: #ffffff; stroke: #d0d7de; }
+    .lbl  { font: 600 15px "Segoe UI", system-ui, -apple-system, Helvetica, Arial, sans-serif; fill: #1f2328; }
+    .sub  { font: 12px "Segoe UI", system-ui, -apple-system, Helvetica, Arial, sans-serif; fill: #57606a; }
+    .num  { font: 700 14px "Segoe UI", system-ui, -apple-system, Helvetica, Arial, sans-serif; fill: #ffffff; }
+    .h    { font: 700 22px "Segoe UI", system-ui, -apple-system, Helvetica, Arial, sans-serif; fill: #1f2328; }
+    .hs   { font: 14px "Segoe UI", system-ui, -apple-system, Helvetica, Arial, sans-serif; fill: #57606a; }
+    .ring { fill: none; stroke: #8c959f; stroke-width: 2; stroke-dasharray: 6 6; }
+  </style>
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#8c959f"/>
+    </marker>
+  </defs>
+  <rect class="card" x="1" y="1" width="998" height="558" rx="16"/>
+
+  <ellipse class="ring" cx="500" cy="292" rx="350" ry="200"/>
+  <!-- clockwise direction chevrons, placed on the ring tangent -->
+  <g fill="#8c959f">
+    <path d="M-8 -7 L8 0 L-8 7 z" transform="translate(620 104) rotate(12)"/>
+    <path d="M-8 -7 L8 0 L-8 7 z" transform="translate(850 292) rotate(90)"/>
+    <path d="M-8 -7 L8 0 L-8 7 z" transform="translate(620 480) rotate(168)"/>
+    <path d="M-8 -7 L8 0 L-8 7 z" transform="translate(150 292) rotate(-90)"/>
+  </g>
+
+  <!-- center -->
+  <g text-anchor="middle">
+    <text class="h" x="500" y="270">Every stage has a gate</text>
+    <text class="hs" x="500" y="296">an artifact a reviewer, auditor or</text>
+    <text class="hs" x="500" y="316">promotion committee can read</text>
+    <rect x="404" y="334" width="192" height="30" rx="15" fill="#fff4e5" stroke="#ff9f43"/>
+    <text class="sub" x="500" y="354" style="fill:#9a4d00;font-weight:600">Production Definition of Done</text>
+  </g>
+
+  <!-- nodes: (x,y) on ellipse; color by phase -->
+  <!-- Discover: #0969da  Define: #8250df  Build: #1a7f37  Ship: #bc4c00 -->
+  <g>
+    <g transform="translate(500 92)"><rect x="-86" y="-24" width="172" height="48" rx="12" class="card"/><circle cx="-62" cy="0" r="14" fill="#0969da"/><text class="num" x="-62" y="5" text-anchor="middle">0</text><text class="lbl" x="-40" y="-2">Intake</text><text class="sub" x="-40" y="15">brief + metric</text></g>
+    <g transform="translate(728 136)"><rect x="-86" y="-24" width="172" height="48" rx="12" class="card"/><circle cx="-62" cy="0" r="14" fill="#0969da"/><text class="num" x="-62" y="5" text-anchor="middle">1</text><text class="lbl" x="-40" y="-2">Research</text><text class="sub" x="-40" y="15">knowledge intake</text></g>
+    <g transform="translate(850 240)"><rect x="-86" y="-24" width="172" height="48" rx="12" class="card"/><circle cx="-62" cy="0" r="14" fill="#8250df"/><text class="num" x="-62" y="5" text-anchor="middle">2</text><text class="lbl" x="-40" y="-2">Requirements</text><text class="sub" x="-40" y="15">REQ ids · G/W/T</text></g>
+    <g transform="translate(850 350)"><rect x="-86" y="-24" width="172" height="48" rx="12" class="card"/><circle cx="-62" cy="0" r="14" fill="#8250df"/><text class="num" x="-62" y="5" text-anchor="middle">3</text><text class="lbl" x="-40" y="-2">Design</text><text class="sub" x="-40" y="15">ADRs · threats</text></g>
+    <g transform="translate(728 452)"><rect x="-86" y="-24" width="172" height="48" rx="12" class="card"/><circle cx="-62" cy="0" r="14" fill="#8250df"/><text class="num" x="-62" y="5" text-anchor="middle">4</text><text class="lbl" x="-40" y="-2">Review</text><text class="sub" x="-40" y="15">separate contexts</text></g>
+    <g transform="translate(500 494)"><rect x="-86" y="-24" width="172" height="48" rx="12" class="card"/><circle cx="-62" cy="0" r="14" fill="#8250df"/><text class="num" x="-62" y="5" text-anchor="middle">5</text><text class="lbl" x="-40" y="-2">Redesign</text><text class="sub" x="-40" y="15">max 2 rounds</text></g>
+    <g transform="translate(272 452)"><rect x="-86" y="-24" width="172" height="48" rx="12" class="card"/><circle cx="-62" cy="0" r="14" fill="#1a7f37"/><text class="num" x="-62" y="5" text-anchor="middle">6</text><text class="lbl" x="-40" y="-2">Build</text><text class="sub" x="-40" y="15">TDD · small PRs</text></g>
+    <g transform="translate(150 350)"><rect x="-86" y="-24" width="172" height="48" rx="12" class="card"/><circle cx="-62" cy="0" r="14" fill="#1a7f37"/><text class="num" x="-62" y="5" text-anchor="middle">7</text><text class="lbl" x="-40" y="-2">Test</text><text class="sub" x="-40" y="15">mutate the tests</text></g>
+    <g transform="translate(150 240)"><rect x="-86" y="-24" width="172" height="48" rx="12" class="card"/><circle cx="-62" cy="0" r="14" fill="#bc4c00"/><text class="num" x="-62" y="5" text-anchor="middle">8</text><text class="lbl" x="-40" y="-2">Release</text><text class="sub" x="-40" y="15">human ships it</text></g>
+    <g transform="translate(272 136)"><rect x="-86" y="-24" width="172" height="48" rx="12" class="card"/><circle cx="-62" cy="0" r="14" fill="#bc4c00"/><text class="num" x="-62" y="5" text-anchor="middle">9</text><text class="lbl" x="-40" y="-2">Learn</text><text class="sub" x="-40" y="15">metric vs baseline</text></g>
+  </g>
+
+  <!-- legend -->
+  <g class="sub" transform="translate(28 34)">
+    <circle cx="6" cy="0" r="6" fill="#0969da"/><text x="18" y="4">Discover</text>
+    <circle cx="96" cy="0" r="6" fill="#8250df"/><text x="108" y="4">Define</text>
+    <circle cx="170" cy="0" r="6" fill="#1a7f37"/><text x="182" y="4">Build</text>
+    <circle cx="232" cy="0" r="6" fill="#bc4c00"/><text x="244" y="4">Ship</text>
+  </g>
+  <text class="sub" x="972" y="38" text-anchor="end">1–2 week loops · repeat</text>
+</svg>

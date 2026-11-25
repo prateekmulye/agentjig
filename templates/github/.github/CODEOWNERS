@@ -1,0 +1,8 @@
+# Copy to <repo>/.github/CODEOWNERS and replace @YOUR-ORG/... with real teams or users.
+# Owners are requested automatically on PRs touching these paths.
+*                         @YOUR-ORG/app-maintainers
+/.github/                 @YOUR-ORG/app-maintainers
+/.codex/                  @YOUR-ORG/app-maintainers
+/docs/delivery/           @YOUR-ORG/app-maintainers
+# Regulated artifacts: add the Quality reviewer once they have repo access
+/docs/validation/         @YOUR-ORG/app-maintainers

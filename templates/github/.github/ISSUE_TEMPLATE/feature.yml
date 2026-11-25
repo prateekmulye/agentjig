@@ -1,0 +1,31 @@
+name: Feature (delivery-loop intake)
+description: A new capability. Becomes docs/delivery/<feature>/brief.md
+labels: ["feature", "stage-0"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem, in the user's words
+      description: Who struggles with what today? Use roles, not names.
+    validations: { required: true }
+  - type: input
+    id: metric
+    attributes:
+      label: Success metric and how we'll measure the baseline
+      placeholder: "Scheduler data-prep hours/week; baseline from a 2-week time log"
+    validations: { required: true }
+  - type: textarea
+    id: constraints
+    attributes:
+      label: Constraints (data, approvals, GxP, users, devices)
+  - type: textarea
+    id: out_of_scope
+    attributes:
+      label: Out of scope
+  - type: checkboxes
+    id: data
+    attributes:
+      label: Data safety
+      options:
+        - label: This issue contains no real company data, names, or attachments with raw data
+          required: true

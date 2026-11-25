@@ -1,0 +1,32 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "agentjig",
+  "version": "0.2.0",
+  "license": "MIT",
+  "description": "agentjig core: a gated production delivery loop for AI coding agents, offline knowledge intake, enterprise guardrails, secure open-source supply chain, regulated-software practice, build-verify, and delivery evidence. For locked-down and regulated enterprises.",
+  "keywords": [
+    "agent-skills",
+    "codex",
+    "delivery",
+    "guardrails",
+    "supply-chain",
+    "regulated",
+    "gxp",
+    "verification"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "agentjig",
+        "shortDescription": "Production delivery gates for AI coding agents",
+        "category": "Productivity"
+      }
+    }
+  },
+  "homepage": "https://github.com/prateekmulye/agentjig",
+  "repository": "https://github.com/prateekmulye/agentjig",
+  "author": {
+    "name": "Prateek Mulye",
+    "url": "https://prateekmulye.dev"
+  }
+}

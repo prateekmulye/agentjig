@@ -1,0 +1,59 @@
+# A maintainer pushes a tag like v0.3.0 (the human release action). This workflow re-runs the
+# checks, packages the kit with a SHA-256 checksum, and publishes the GitHub Release using the
+# matching CHANGELOG section as notes.
+name: release
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Tag must point at a commit on main
+        run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+      - name: Checks
+        run: |
+          python tools/check_kit.py
+          python tools/check_kit.py --self-test
+          python tools/test_guard.py
+          python tools/test_intake.py
+          python tools/test_hw_probe.py
+      - name: Version must match plugin manifests
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          for f in plugins/*/plugin.json plugins/*/.claude-plugin/plugin.json; do
+            v=$(python -c "import json,sys; print(json.load(open(sys.argv[1]))['version'])" "$f")
+            [ "v$v" = "$TAG" ] || { echo "$f has version $v, tag is $TAG"; exit 1; }
+          done
+      - name: Package + checksum + notes
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          git archive --format=zip --prefix="agentjig-$TAG/" -o "agentjig-$TAG.zip" "$TAG"
+          sha256sum "agentjig-$TAG.zip" > "agentjig-$TAG.zip.sha256"
+          python - "$TAG" <<'PY'
+          import re, sys
+          tag = sys.argv[1].lstrip("v")
+          text = open("CHANGELOG.md", encoding="utf-8").read()
+          m = re.search(rf"^## \[{re.escape(tag)}\][^\n]*\n(.*?)(?=^## \[|\Z)", text, re.S | re.M)
+          if not m:
+              sys.exit(f"CHANGELOG.md has no section for {tag}")
+          open("notes.md", "w", encoding="utf-8").write(m.group(1).strip() + "\n")
+          PY
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: gh release create "$TAG" "agentjig-$TAG.zip" "agentjig-$TAG.zip.sha256" --title "agentjig $TAG" --notes-file notes.md --verify-tag

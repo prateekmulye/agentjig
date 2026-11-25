@@ -1,0 +1,32 @@
+name: Bug
+description: Something doesn't work as specified
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened vs what should happen
+      description: Name the REQ id if you know it.
+    validations: { required: true }
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce (with synthetic data)
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes:
+      label: Version / commit
+  - type: dropdown
+    id: impact
+    attributes:
+      label: Impact
+      options: ["Blocks users", "Wrong result", "Workaround exists", "Cosmetic"]
+    validations: { required: true }
+  - type: checkboxes
+    id: data
+    attributes:
+      label: Data safety
+      options:
+        - label: No real company data, names, or screenshots of real records attached
+          required: true

@@ -1,0 +1,30 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "agentjig-manufacturing",
+  "version": "0.2.0",
+  "license": "MIT",
+  "description": "agentjig pack for manufacturing: human-in-control production scheduling with OR-Tools CP-SAT and workforce data, Excel/VBA rule recovery, on-prem vision AI with evaluation gates, and shop-floor UX.",
+  "keywords": [
+    "manufacturing",
+    "scheduling",
+    "or-tools",
+    "excel",
+    "computer-vision",
+    "lean"
+  ],
+  "homepage": "https://github.com/prateekmulye/agentjig",
+  "repository": "https://github.com/prateekmulye/agentjig",
+  "author": {
+    "name": "Prateek Mulye",
+    "url": "https://prateekmulye.dev"
+  },
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "agentjig-manufacturing",
+        "shortDescription": "Scheduling, Excel/VBA, vision AI, floor UX",
+        "category": "Productivity"
+      }
+    }
+  }
+}

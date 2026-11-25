@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability (private)
+    url: https://github.com/prateekmulye/agentjig/security/advisories/new
+    about: Please don't open public issues for vulnerabilities, including guard bypasses.
+  - name: Questions and ideas
+    url: https://github.com/prateekmulye/agentjig/discussions
+    about: Ask how to adapt agentjig to your environment, or share how you use it.

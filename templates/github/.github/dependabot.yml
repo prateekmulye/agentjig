@@ -1,0 +1,21 @@
+# Copy to <repo>/.github/dependabot.yml. Remove ecosystems the repo doesn't use.
+# cooldown: wait 14 days after a release before proposing it (lets the community catch
+# compromised or broken releases first). Security updates still open immediately.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+    cooldown: { default-days: 14 }
+    groups:
+      actions: { patterns: ["*"] }
+  - package-ecosystem: uv
+    directory: /
+    schedule: { interval: weekly }
+    cooldown: { default-days: 14 }
+    open-pull-requests-limit: 5
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: weekly }
+    cooldown: { default-days: 14 }
+    open-pull-requests-limit: 5

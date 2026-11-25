@@ -1,0 +1,45 @@
+{
+  "description": "agentjig guard: blocks risky agent actions and logs every tool decision locally. Installed by tools/install.ps1 -Guard, which replaces __PYTHON__ and __GUARD__ with absolute paths.",
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "__PYTHON__ \"__GUARD__\"",
+            "commandWindows": "__PYTHON__ \"__GUARD__\"",
+            "timeout": 10,
+            "statusMessage": "agentjig guard: loading policy"
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "__PYTHON__ \"__GUARD__\"",
+            "commandWindows": "__PYTHON__ \"__GUARD__\"",
+            "timeout": 10,
+            "statusMessage": "agentjig guard: checking prompt"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "^(Bash|apply_patch|Edit|Write)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "__PYTHON__ \"__GUARD__\"",
+            "commandWindows": "__PYTHON__ \"__GUARD__\"",
+            "timeout": 30,
+            "statusMessage": "agentjig guard: checking action"
+          }
+        ]
+      }
+    ]
+  }
+}

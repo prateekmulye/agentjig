@@ -1,0 +1,26 @@
+{
+  "name": "agentjig",
+  "owner": {
+    "name": "Prateek Mulye"
+  },
+  "metadata": {
+    "description": "agentjig: production delivery gates, offline knowledge intake and guardrails for AI coding agents in regulated, locked-down teams. Core + Microsoft 365 + manufacturing packs."
+  },
+  "plugins": [
+    {
+      "name": "agentjig",
+      "source": "./plugins/agentjig",
+      "description": "agentjig core: a gated production delivery loop for AI coding agents, offline knowledge intake, enterprise guardrails, secure open-source supply chain, regulated-software practice, build-verify, and delivery evidence. For locked-down and regulated enterprises."
+    },
+    {
+      "name": "agentjig-microsoft365",
+      "source": "./plugins/agentjig-microsoft365",
+      "description": "agentjig pack for Microsoft-365-first enterprises without cloud hosting: SharePoint/Power Platform integration patterns (incl. a no-admin OneDrive-sync bridge) and self-contained local Docker stacks on Windows."
+    },
+    {
+      "name": "agentjig-manufacturing",
+      "source": "./plugins/agentjig-manufacturing",
+      "description": "agentjig pack for manufacturing: human-in-control production scheduling with OR-Tools CP-SAT and workforce data, Excel/VBA rule recovery, on-prem vision AI with evaluation gates, and shop-floor UX."
+    }
+  ]
+}

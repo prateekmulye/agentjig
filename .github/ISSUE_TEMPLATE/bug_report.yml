@@ -1,0 +1,38 @@
+name: Bug report
+description: Something in agentjig doesn't work as documented
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Security issue?** Don't open a public issue. Use [private vulnerability reporting](../../security/advisories/new).
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options: ["guard (hook)", "knowledge-intake (extractor)", "skill", "agent", "install.ps1", "check_kit / CI", "docs"]
+    validations: { required: true }
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations: { required: true }
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      description: Exact command or prompt. For the guard, include the blocked or allowed command text.
+    validations: { required: true }
+  - type: input
+    id: env
+    attributes:
+      label: Environment
+      placeholder: "agentjig v0.2.0 · Windows 11 24H2 · Codex CLI x.y · Python 3.12"
+    validations: { required: true }
+  - type: checkboxes
+    id: data
+    attributes:
+      label: Data safety
+      options:
+        - label: I removed company data, names, secrets and internal hostnames from this report
+          required: true

@@ -1,0 +1,74 @@
+# CI for a work project repo. Copy to <repo>/.github/workflows/ci.yml.
+# Actions are pinned to full commit SHAs (tag in the comment). Each pinned release was at least
+# 14 days old on 2026-11-25. Dependabot (dependabot.yml) proposes updates with a cooldown.
+# The job name "ci" is the required status check in the ruleset (docs/getting-started/github-org-setup.md).
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # ---- Python (runs only if pyproject.toml exists) ----
+      - if: hashFiles('pyproject.toml') != ''
+        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+      - if: hashFiles('pyproject.toml') != ''
+        name: Python lint + tests (locked deps only)
+        run: |
+          uv sync --frozen
+          uv run ruff check .
+          uv run ruff format --check .
+          uv run pytest -q
+
+      # ---- Node (runs only if package-lock.json exists) ----
+      - if: hashFiles('package-lock.json') != ''
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - if: hashFiles('package-lock.json') != ''
+        name: Node lint + typecheck + tests
+        run: |
+          npm ci --ignore-scripts
+          npm run lint --if-present
+          npm run typecheck --if-present
+          npm test --if-present
+
+      # ---- Guardrail: raw data and secrets never land in the repo ----
+      - name: Block raw data / knowledge sources in the tree
+        # Same extension list as the agentjig guard. Synthetic fixtures live in tests/fixtures/.
+        run: |
+          raw=$(git ls-files | grep -Ei '\.(xlsx|xlsm|xls|xlsb|csv|mp4|m4a|mp3|wav|webm|mov|vtt|srt|docx|doc|pptx|ppt|pdf|msg|eml|dump|bak|pfx|pem|key|onnx|safetensors|gguf|pt|bin)$' | grep -v '^tests/fixtures/' || true)
+          src=$(git ls-files 'knowledge/sources/*' 'knowledge/extract/*')
+          bad=$(printf '%s\n%s\n' "$raw" "$src" | sed '/^$/d')
+          if [ -n "$bad" ]; then echo "Raw data / media / secrets-shaped files are tracked:"; echo "$bad"; exit 1; fi
+
+  dependency-review:
+    # Blocks PRs that add dependencies with known high/critical vulnerabilities or disallowed licenses.
+    # For private/internal repos this needs GitHub's code security features. If your org
+    # doesn't have them, delete this job.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/dependency-review-action@a1d282b36b6f3519aa1f3fc636f609c47dddb294 # v5.0.0
+        with:
+          fail-on-severity: high
+          deny-licenses: AGPL-3.0-only, AGPL-3.0-or-later, SSPL-1.0, BUSL-1.1

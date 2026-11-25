@@ -1,0 +1,29 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "agentjig-microsoft365",
+  "version": "0.2.0",
+  "license": "MIT",
+  "description": "agentjig pack for Microsoft-365-first enterprises without cloud hosting: SharePoint/Power Platform integration patterns (incl. a no-admin OneDrive-sync bridge) and self-contained local Docker stacks on Windows.",
+  "keywords": [
+    "sharepoint",
+    "power-platform",
+    "microsoft-365",
+    "windows",
+    "docker"
+  ],
+  "homepage": "https://github.com/prateekmulye/agentjig",
+  "repository": "https://github.com/prateekmulye/agentjig",
+  "author": {
+    "name": "Prateek Mulye",
+    "url": "https://prateekmulye.dev"
+  },
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "agentjig-microsoft365",
+        "shortDescription": "M365 + local compute patterns",
+        "category": "Productivity"
+      }
+    }
+  }
+}

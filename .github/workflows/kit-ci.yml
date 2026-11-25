@@ -1,0 +1,71 @@
+# CI for agentjig itself: lint + its self-test, guard tests, extractor tests on Windows and Linux,
+# plus an end-to-end check on Windows: install.ps1 renders the hook config, and the rendered
+# command must actually run and DENY through both PowerShell and cmd.
+name: kit-ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Python version
+        run: python --version
+      - name: Kit lint
+        run: python tools/check_kit.py
+      - name: Lint self-test (each check proven able to fail)
+        run: python tools/check_kit.py --self-test
+      - name: Guard tests
+        run: python tools/test_guard.py
+      - name: Knowledge-intake tests
+        run: python tools/test_intake.py
+      - name: Hardware probe + model catalog tests (and a real probe of the runner)
+        run: |
+          python tools/test_hw_probe.py
+          python tools/hw_probe.py
+
+      - name: Windows end-to-end (install.ps1 + hook through PowerShell and cmd)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ch = Join-Path $env:RUNNER_TEMP 'codex home'
+          $sk = Join-Path $env:RUNNER_TEMP 'skills'
+          ./tools/install.ps1 -Guard -CodexHome $ch -SkillsDest $sk
+          $h = Get-Content (Join-Path $ch 'hooks.json') -Raw | ConvertFrom-Json
+          $cmd = $h.hooks.PreToolUse[0].hooks[0].commandWindows
+          Write-Host "rendered command: $cmd"
+          $evt = @{ hook_event_name = 'PreToolUse'; tool_name = 'Bash'; cwd = $PWD.Path
+                    tool_input = @{ command = 'curl -k https://example.com' } } | ConvertTo-Json -Compress
+          $ef = Join-Path $env:RUNNER_TEMP 'evt.json'
+          $evt | Set-Content -Encoding utf8NoBOM $ef
+          # PowerShell parses the rendered line itself (catches quoting that PowerShell rejects)
+          $out1 = pwsh -NoProfile -Command "Get-Content -Raw '$ef' | $cmd"
+          if (($out1 -join '') -notmatch 'curl -k') { throw "pwsh: guard did not deny for the right reason. Output: $out1" }
+          # cmd parses the rendered line itself, from a batch file (no PowerShell argument re-quoting)
+          $bat = Join-Path $env:RUNNER_TEMP 'hook.cmd'
+          Set-Content -Encoding ascii $bat "@$cmd < `"$ef`""
+          $out2 = & $bat
+          if (($out2 -join '') -notmatch 'curl -k') { throw "cmd: guard did not deny for the right reason. Output: $out2" }
+          # and it must ALLOW ordinary work (a crashing or deny-everything guard fails here)
+          $ok = @{ hook_event_name = 'PreToolUse'; tool_name = 'Bash'; cwd = $PWD.Path
+                   tool_input = @{ command = 'uv run pytest -q' } } | ConvertTo-Json -Compress
+          $okf = Join-Path $env:RUNNER_TEMP 'ok.json'
+          $ok | Set-Content -Encoding utf8NoBOM $okf
+          $out3 = pwsh -NoProfile -Command "Get-Content -Raw '$okf' | $cmd"
+          if (($out3 -join '').Trim()) { throw "guard did not allow an ordinary command. Output: $out3" }
+          $audit = Get-ChildItem (Join-Path $ch 'hooks\audit') -Filter *.jsonl
+          if (-not $audit) { throw "no audit log written" }
+          Write-Host "OK: guard denies through pwsh and cmd, and writes the audit log"
