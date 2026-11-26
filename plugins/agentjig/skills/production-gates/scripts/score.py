@@ -181,11 +181,7 @@ def run_suite(cmd: str, cwd: Path, timeout: int, leg: str = "head") -> int:
         _CACHES[leg] = tempfile.mkdtemp(prefix=f"agentjig-pyc-{leg}-")
         atexit.register(shutil.rmtree, _CACHES[leg], True)
     env = {**os.environ, "PYTHONPYCACHEPREFIX": _CACHES[leg]}
-    try:
-        return subprocess.run(cmd, shell=True, cwd=cwd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                              timeout=timeout, env=env).returncode
-    except subprocess.TimeoutExpired:
-        return 124
+    return gate.run_cmd(cmd, cwd, timeout, env=env, capture=False)[0]  # kills the whole tree on timeout
 
 
 def git_quiet(root: Path, *args: str) -> tuple[int, str]:

@@ -8,6 +8,10 @@ import subprocess
 import sys
 import tempfile
 import unittest
+
+# CI runners have no git identity; the tools write notes and commits
+for _k, _v in (("GIT_AUTHOR_NAME", "t"), ("GIT_AUTHOR_EMAIL", "t@t"), ("GIT_COMMITTER_NAME", "t"), ("GIT_COMMITTER_EMAIL", "t@t")):
+    os.environ.setdefault(_k, _v)
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent

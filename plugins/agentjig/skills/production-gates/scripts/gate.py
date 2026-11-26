@@ -29,6 +29,7 @@ import datetime as dt
 import hashlib
 import json
 import os
+import signal
 import re
 import shlex
 import subprocess
@@ -213,12 +214,31 @@ def detect_tests(root: Path) -> str | None:
     return None
 
 
-def run_cmd(cmd: str, root: Path, timeout: int = 1800) -> tuple[int, str]:
+def run_cmd(cmd: str, root: Path, timeout: int = 1800, env: dict | None = None, capture: bool = True) -> tuple[int, str]:
+    """Run a shell command; on timeout or interrupt, kill its whole process tree (a shell's child would
+    otherwise keep running and, on Windows, keep the output pipe open so the call never returns)."""
+    sink = subprocess.PIPE if capture else subprocess.DEVNULL
+    p = subprocess.Popen(cmd, shell=True, cwd=root, stdout=sink, stderr=subprocess.STDOUT if capture else sink,
+                         text=True, env=env, start_new_session=os.name != "nt",
+                         creationflags=getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0))
     try:
-        r = subprocess.run(cmd, shell=True, cwd=root, capture_output=True, text=True, timeout=timeout)
-        return r.returncode, (r.stdout + r.stderr)
-    except subprocess.TimeoutExpired:
-        return 124, f"timed out after {timeout}s"
+        out, _ = p.communicate(timeout=timeout)
+        return p.returncode, out or ""
+    except BaseException as e:
+        if os.name == "nt":
+            subprocess.run(["taskkill", "/F", "/T", "/PID", str(p.pid)], capture_output=True)
+        else:
+            try:
+                os.killpg(p.pid, signal.SIGKILL)
+            except OSError:
+                pass
+        try:
+            p.communicate(timeout=30)
+        except subprocess.TimeoutExpired:
+            pass
+        if isinstance(e, subprocess.TimeoutExpired):
+            return 124, f"timed out after {timeout}s"
+        raise
 
 
 def text_files(root: Path, any_text: bool = False):
@@ -1056,9 +1076,10 @@ def cmd_seal(a, root: Path) -> int:
         },
     }
     body = json.dumps(statement, indent=2, sort_keys=True)
-    code, out = git(root, "notes", f"--ref={NOTES_REF}", "add", "-f", "-F", "-", "HEAD", stdin=body)
-    if code != 0:
-        sys.exit("agentjig: git notes failed: " + out)
+    r = subprocess.run(["git", "notes", f"--ref={NOTES_REF}", "add", "-f", "-F", "-", "HEAD"], cwd=root, input=body,
+                       capture_output=True, text=True, timeout=60)
+    if r.returncode != 0:
+        sys.exit("agentjig: git notes failed: " + (r.stderr or r.stdout).strip())
     print(f"agentjig: sealed '{feat['feature']}' on {head[:12]} ({doubt_summary(rows)}). "
           f"Share it with your branch: git push origin {NOTES_REF}")
     return 0

@@ -4,7 +4,12 @@ import os
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
+
+# CI runners have no git identity; the tools write notes and commits
+for _k, _v in (("GIT_AUTHOR_NAME", "t"), ("GIT_AUTHOR_EMAIL", "t@t"), ("GIT_COMMITTER_NAME", "t"), ("GIT_COMMITTER_EMAIL", "t@t")):
+    os.environ.setdefault(_k, _v)
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -347,6 +352,14 @@ class ResearchMechanisms(GateBase):
         out = self.gate("mutate", "--file", "app.py", "--find", "    return amount", "--replace", "    return 1")[1]
         self.assertIn("killed", out.lower())
 
+    def test_timeout_kills_the_whole_command_tree(self):
+        sys.path.insert(0, str(GATE.parent))
+        import gate
+        t = time.monotonic()  # the shell runs a child, so killing only the shell would leave the pipe open
+        code, out = gate.run_cmd(f'"{sys.executable}" -c "import time; time.sleep(60)" && echo done', self.repo, timeout=2)
+        self.assertEqual(code, 124, out)
+        self.assertLess(time.monotonic() - t, 20)
+
     def test_hanging_mutant_gives_no_verdict(self):
         self.configure(commands={"tests": f'"{sys.executable}" -m unittest -q'}, timeout=5)
         code, out = self.gate("mutate", "--file", "app.py", "--find", "    return amount", "--replace",
@@ -612,8 +625,8 @@ class SealVerify(SealHelpers):
     def test_rerun_catches_a_gate_that_now_fails(self):
         self.sealed()
         st = json.loads(self.note())
-        secret = "T = '" + "ghp_" + "C" * 36 + "'\n"
-        (self.repo / "cfg.py").write_text(secret)
+        fake_token_line = "T = '" + "ghp_" + "C" * 36 + "'\n"  # built at runtime: a scanner fixture, not a credential
+        (self.repo / "cfg.py").write_text(fake_token_line)
         self.commit("adds a secret")
         code = (f"import sys; sys.path.insert(0, {str(GATE.parent)!r}); import gate; from pathlib import Path; "
                 f"print(gate.inputs_digest('secrets', Path('.'), Path('.agentjig/features/pay'), files_only=True))")

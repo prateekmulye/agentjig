@@ -27,6 +27,9 @@ First beta of the production-readiness layer. See `docs/threat-model.md` for wha
   bytecode cache per version of the code, no git hooks, a SIGTERM handler that restores the branch, and a refusal
   when base tracks an ignored local file or directory, including non-ASCII names (it would be lost). The CI template is
   advisory in this beta (`ENFORCE=1` makes it fail the job); known limits are listed in `docs/threat-model.md`.
+  A command that times out is killed with its whole process tree (on Windows it used to hang the run), and
+  `gate.py seal` shows git's error when writing the note fails. The guard's git-notes rule no longer backtracks
+  exponentially on crafted input.
 - `jig`: one entry skill that runs the whole loop from any idea or document, with three checkpoints, and adapts
   to plan mode, `/goal`, Codex subagents, Superpowers, Ponytail, caveman and STE skills (`docs/interop.md`).
 - **Production gates** (`production-gates` skill, `gate.py`, stdlib): profiles `cli` / `service` / `web-app` fix the
