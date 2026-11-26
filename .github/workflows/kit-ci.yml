@@ -30,6 +30,10 @@ jobs:
         run: python tools/check_kit.py --self-test
       - name: Guard tests
         run: python tools/test_guard.py
+      - name: Production-gate tests (ledger, staleness, mutation, Stop hook)
+        run: python tools/test_gate.py
+      - name: Reliability-score tests (gates, mutation, statistics)
+        run: python tools/test_score.py
       - name: Knowledge-intake tests
         run: python tools/test_intake.py
       - name: Hardware probe + model catalog tests (and a real probe of the runner)

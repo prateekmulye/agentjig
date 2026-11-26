@@ -1,5 +1,5 @@
 {
-  "description": "agentjig: load the using-agentjig primer at session start (read-only).",
+  "description": "agentjig: load the using-agentjig primer at session start (read-only), and refuse 'done' while the active feature has open production gates (Stop).",
   "hooks": {
     "SessionStart": [
       {
@@ -10,6 +10,18 @@
             "command": "node -e \"require(require('path').join(process.env.CLAUDE_PLUGIN_ROOT,'hooks','session-start.js'))\"",
             "timeout": 10,
             "statusMessage": "Loading agentjig..."
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node -e \"require(require('path').join(process.env.CLAUDE_PLUGIN_ROOT,'hooks','stop-gate.js'))\"",
+            "timeout": 120,
+            "statusMessage": "agentjig: checking production gates"
           }
         ]
       }

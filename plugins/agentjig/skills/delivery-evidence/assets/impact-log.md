@@ -1,11 +1,11 @@
 # Impact log
 
-One entry per shipped thing. Write it the week it happens. Keep it on company storage
-(OneDrive); it contains work details.
+One entry per shipped thing. Write it the week it happens. Keep it in storage your organization
+approves for work documents; it contains work details.
 
 | Week of | Shipped | Users (who, how many) | Measured effect | Source of number | Stakeholder quote (with permission) |
 |---|---|---|---|---|---|
-| 2026-11-30 | Rules catalog for <area> scheduling signed off (24 rules) | 1 scheduler | Baseline: <x> h/week data prep | Scheduler time log, 1 week | |
+| <yyyy-mm-dd> | <feature> v<x.y.z> released | <n> <role> users | Baseline: <x> min per task | Time log, <n> users, 1 week | |
 | | | | | | |
 
 ## Leadership behaviors (not just output)
