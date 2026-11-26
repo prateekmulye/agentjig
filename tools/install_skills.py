@@ -7,7 +7,7 @@ Python 3.11+ stdlib only. Local copy only: no network. Existing same-name skills
     python tools/install_skills.py --agent claude            # ~/.claude/skills
     python tools/install_skills.py --agent copilot --project PATH   # PATH/.github/skills
     python tools/install_skills.py --dest /any/skills/dir    # any other tool that reads SKILL.md folders
-    python tools/install_skills.py --agent claude --packs agentjig agentjig-manufacturing --dry-run
+    python tools/install_skills.py --agent claude --packs agentjig --dry-run
 
 Paths come from each vendor's docs (see docs/sources.md). If your tool uses a different folder, use --dest.
 Codex agents (.toml) and the Codex guard hook are installed by tools/install.ps1 (Windows).
@@ -19,7 +19,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-PACKS = ["agentjig", "agentjig-microsoft365", "agentjig-manufacturing"]
+PACKS = ["agentjig"]
 USER_PRESETS = {"codex": Path.home() / ".agents" / "skills", "claude": Path.home() / ".claude" / "skills"}
 PROJECT_PRESETS = {"codex": Path(".agents/skills"), "claude": Path(".claude/skills"), "copilot": Path(".github/skills")}
 
@@ -74,7 +74,7 @@ def main(argv=None) -> int:
     print(f"\n{len(skills)} skills {'would be ' if a.dry_run else ''}installed in {target}. Start a new agent session to load them.")
     if not a.no_probe:
         print("\n--- Local model fit for this machine (read-only; nothing is downloaded) ---")
-        sys.path.insert(0, str(ROOT / "tools"))
+        sys.path.insert(0, str(ROOT / "plugins" / "agentjig" / "skills" / "local-models" / "scripts"))
         import hw_probe
         hw_probe.main([])
     return 0

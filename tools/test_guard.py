@@ -1,4 +1,4 @@
-"""Tests for guard/agentjig_guard.py. Stdlib only (needs git on PATH).
+"""Tests for plugins/agentjig-guard/scripts/agentjig_guard.py. Stdlib only (needs git on PATH).
 Run: python tools/test_guard.py
 Every bypass and false positive found in review is a regression test here.
 """
@@ -13,7 +13,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "guard"))
+sys.path.insert(0, str(ROOT / "plugins" / "agentjig-guard" / "scripts"))
 import agentjig_guard as g  # noqa: E402
 
 TOKEN = "ghp_" + "a" * 36            # built at runtime: no literal token in this file
@@ -35,6 +35,7 @@ class GuardBase(unittest.TestCase):
         self.allow = base / "allow.json"
         self.allow.write_text(json.dumps(POLICY), encoding="utf-8")
         g.USER_ALLOW, g.AUDIT_DIR = self.allow, base / "audit"
+        g.AGENTJIG_HOME = base / "custom-home"
         g._deadline[0] = float("inf")
         self.repo = base / "repo"
         self.repo.mkdir()
@@ -457,9 +458,9 @@ class PatchAndEvents(GuardBase):
         self.assertEqual(g.check_patch(self.patch("app/main.py", "print('hello')"), pol), [])
 
     def run_hook(self, event, raw=None):
-        script = (f"import sys; sys.path.insert(0, {str(ROOT / 'guard')!r}); import agentjig_guard as g; "
+        script = (f"import sys; sys.path.insert(0, {str(ROOT / 'plugins' / 'agentjig-guard' / 'scripts')!r}); import agentjig_guard as g; "
                   f"from pathlib import Path; g.USER_ALLOW=Path({str(self.allow)!r}); "
-                  f"g.AUDIT_DIR=Path({str(g.AUDIT_DIR)!r}); sys.exit(g.main())")
+                  f"g.AUDIT_DIR=Path({str(g.AUDIT_DIR)!r}); g.AGENTJIG_HOME=Path({str(g.AGENTJIG_HOME)!r}); sys.exit(g.main())")
         r = subprocess.run([sys.executable, "-c", script], input=raw if raw is not None else json.dumps(event),
                            capture_output=True, text=True)
         return r.returncode, r.stdout.strip(), r.stderr.strip()
@@ -497,6 +498,118 @@ class PatchAndEvents(GuardBase):
             rc, out, _ = self.run_hook({**self.pretool(""), "tool_name": tool, "tool_input": {"command": patch.replace("*** Begin Patch\n", "")}})
             self.assertIn("human action", json.loads(out)["hookSpecificOutput"]["permissionDecisionReason"])
 
+    def test_claude_code_edit_write_events(self):
+        def ev(tool, ti):
+            rc, out, _ = self.run_hook({**self.pretool(""), "tool_name": tool, "tool_input": ti})
+            return json.loads(out)["hookSpecificOutput"]["permissionDecisionReason"] if out else ""
+        self.assertIn("secret-shaped", ev("Write", {"file_path": str(self.repo / "a.py"), "content": f"T = '{TOKEN}'\n"}))
+        self.assertIn("TLS", ev("Edit", {"file_path": str(self.repo / "a.py"), "old_string": "x", "new_string": "requests.get(u, verify=False)"}))
+        self.assertIn("secret-shaped", ev("MultiEdit", {"file_path": str(self.repo / "a.py"),
+                                                       "edits": [{"old_string": "a", "new_string": "ok"}, {"old_string": "b", "new_string": TOKEN}]}))
+        self.assertEqual(ev("Write", {"file_path": str(self.repo / "a.py"), "content": "print('ok')\n"}), "")
+        self.assertIn("human action", ev("Edit", {"file_path": str(Path.home() / ".claude" / "settings.json"), "old_string": "a", "new_string": "b"}))
+
+    def test_audit_created_on_fresh_home(self):
+        g.AUDIT_DIR = g.AGENTJIG_HOME / "nested" / "audit"  # parent folders do not exist yet
+        g.audit({"hook_event_name": "PreToolUse", "tool_input": {"command": "ls"}}, "allow", [])
+        self.assertEqual(len(list(g.AUDIT_DIR.glob("*.jsonl"))), 1)
+
+    def test_repo_gate_state_is_protected_but_plan_docs_are_not(self):
+        pol = g.load_policy()
+        def patch(path):
+            return " ".join(g.check_patch(f"*** Begin Patch\n*** Update File: {path}\n+x\n*** End Patch\n", pol))
+        for bad in (".agentjig/features/login/evidence.json", ".agentjig/gates.json", ".agentjig/features/login/waivers.json",
+                    ".agentjig/paused", "src/../.agentjig/active.json", ".agentjig/features/a/../../gates.json"):
+            self.assertIn("human action", patch(bad), bad)
+        for ok in (".agentjig/features/login/requirements.md", ".agentjig/features/login/review.md", "src/agentjig.py"):
+            self.assertNotIn("human action", patch(ok), ok)
+        self.deny("rm -rf .agentjig", "human action")
+        self.deny("echo '{}' > .agentjig/gates.json", "human action")
+        self.allow_("cat .agentjig/features/login/evidence.json")
+
+    def test_gate_switches_and_traversal_are_blocked(self):
+        pol = g.load_policy()
+        def patch(path):
+            return " ".join(g.check_patch(f"*** Begin Patch\n*** Add File: {path}\n+x\n*** End Patch\n", pol))
+        for bad in (".agentjig/features/pay/x.md/../evidence.json", ".agentjig/features/pay/x.md/../../../gates.json"):
+            self.assertIn("human action", patch(bad), bad)
+        self.deny("touch .agentjig/paused", "human action")
+        self.deny("mkdir -p .agentjig/x && echo 1 > .agentjig/x/y", "human action")
+        self.deny("python3 skills/production-gates/scripts/gate.py waive mutation --reason x", "human action")
+        self.deny("AGENTJIG_X=1 python3 gate.py pause", "human action")
+        state = str(self.repo / ".agentjig" / "features" / "pay")
+        self.assertIn("human action", " ".join(g.check_command("echo '{}' > evidence.json", state, pol)))
+        self.assertIn("human action", " ".join(g.check_command("touch paused", str(self.repo / ".agentjig"), pol)))
+        # look-alikes that must stay allowed
+        self.allow_("python3 gate.py run")
+        self.allow_("python3 gate.py status")
+        self.allow_("touch src/new_module.py")
+        self.allow_("mkdir -p docs/guides")
+        self.allow_("grep -r waive docs/")
+        self.deny("python3 -c \"import pathlib; pathlib.Path('.agentjig/paused').write_text('x')\"", "human action")
+        self.deny("node -e \"require('fs').writeFileSync('.agentjig/gates.json','{}')\"", "human action")
+        self.deny("git notes --ref=refs/notes/agentjig add -f -F forged.json HEAD", "gate.py seal")
+        self.deny("git update-ref -d refs/notes/agentjig", "gate.py seal")
+        self.allow_("git notes --ref=refs/notes/agentjig show HEAD")
+        self.allow_("git notes --ref=refs/notes/agentjig list")
+        self.allow_("git fetch origin refs/notes/agentjig:refs/notes/agentjig")
+        self.allow_("git push origin refs/notes/agentjig")
+        for bad in ("git notes --ref=refs/notes/agentjig add -f -m 'show list' HEAD",
+                    "git notes --ref=refs/notes/agentjig remove HEAD  # list",
+                    "git notes --ref agentjig copy -f HEAD~1 HEAD && git notes --ref=agentjig list",
+                    "git fetch origin +refs/notes/evil:refs/notes/agentjig",
+                    "git update-ref refs/notes/agentjig HEAD"):
+            self.deny(bad, "gate.py seal")
+        for bad in ("git -C . notes --ref=agentjig add -f -m x HEAD", 'git notes --ref="agentjig" add -f -m x HEAD',
+                    "git -c core.notesRef=refs/notes/agentjig notes add -f -m x HEAD",
+                    "git -c core.notesRef=agentjig notes add -f -m x HEAD",
+                    "git symbolic-ref refs/notes/agentjig refs/notes/scratch",
+                    "cp .git/refs/notes/scratch .git/refs/notes/agentjig"):
+            self.deny(bad, "gate.py seal")
+        self.allow_("git fetch --no-tags origin +refs/notes/agentjig:refs/notes/agentjig")
+        for bad in ("git notes --ref=notes/agentjig add -f -m FORGED HEAD",
+                    "git fetch . '+refs/heads/agent*:refs/notes/agent*'",
+                    "git fetch /tmp/evil +refs/notes/agentjig:refs/notes/agentjig",
+                    "sed -i s/x/y/ .git/packed-refs", "git fast-import < stream"):
+            self.deny(bad, "gate.py seal")
+        self.deny("git -c a=b --no-pager -C . notes --ref=agentjig add -f -m x HEAD", "gate.py seal")
+        self.allow_("git -c color.ui=never log --oneline -- notes")  # "notes" as a path, not the subcommand
+        for evil in (" -c --=!" * 4000, "-c ! " * 4000, "-- -" * 4000, " --" * 4000, " ---" * 4000):  # CodeQL py/redos inputs
+            t = time.monotonic()
+            self.check("git" + evil + " x")
+            self.assertLess(time.monotonic() - t, 2)
+        self.deny("node -e \"require('fs').cpSync('x','.agentjig/gates.json')\"", "human action")
+        for bad in ("python3 -c \"import shutil; shutil.copy2('x', '.agentjig/gates.json')\"",
+                    "python3 -c \"import os; os.symlink('x', '.agentjig/paused')\"",
+                    "python3 -c \"import os; os.link('x', '.agentjig/paused')\"",
+                    "python3 -c \"import os; os.replace('x', '.agentjig/paused')\"",
+                    "python3 -c \"import shutil; shutil.copyfile('x', '.agentjig/gates.json')\""):
+            self.deny(bad, "human action")
+        for bad in ("rsync -a x/ .agentjig/", "python3 -c \"open('.agentjig/gates.json','w').write('{}')\"",
+                    "mkdir .agentjig/features/x/evidence.json", "dd if=/dev/zero of=.agentjig/paused count=1",
+                    "git add -f .agentjig/gates.json", "python3 -c \"import os; os.rename('x', '.agentjig/paused')\""):
+            self.deny(bad, "human action")
+        pol = g.load_policy()
+        def patch(path):
+            return " ".join(g.check_patch(f"*** Begin Patch\n*** Add File: {path}\n+x\n*** End Patch\n", pol))
+        self.assertNotIn("human action", patch(".agentjig/features/pay/threat.json"))
+        self.assertIn("human action", patch(".agentjig/features/pay/threat.json.bak/../gates.json"))
+        for tool, ti in (("MultiEdit", {"file_path": ".agentjig/gates.json", "edits": [{"old_string": "a", "new_string": "b"}]}),
+                         ("NotebookEdit", {"file_path": ".agentjig/paused", "new_source": "x"})):
+            rc, out, _ = self.run_hook({**self.pretool(""), "tool_name": tool, "tool_input": ti})
+            self.assertIn("human action", out, tool)
+        self.allow_("python3 -c \"import pathlib; pathlib.Path('out.txt').write_text('x')\"")
+        self.assertEqual(g.check_command("cat evidence.json", state, pol), [])
+        self.assertNotIn("human action", patch(".agentjig/features/pay/notes.md"))
+
+    def test_guard_protects_its_actual_home(self):
+        home = g.AGENTJIG_HOME
+        pol = g.load_policy()
+        patch = f"*** Begin Patch\n*** Update File: {home}/guard.allow.json\n+{{}}\n*** End Patch\n"
+        self.assertIn("human action", " ".join(g.check_patch(patch, pol)))
+        self.deny(f"echo '{{}}' > {home}/guard.allow.json", "human action")
+        self.allow_(f"cat {home}/guard.allow.json")
+
     def test_jwt_and_netsh(self):
         jwt = "eyJ" + "a" * 12 + ".eyJ" + "b" * 12 + "." + "c" * 12
         rc, out, _ = self.run_hook({"hook_event_name": "UserPromptSubmit", "cwd": str(self.repo), "prompt": f"token {jwt}"})
@@ -520,7 +633,7 @@ class PatchAndEvents(GuardBase):
         self.assertEqual(self.run_hook(self.pretool("ls"))[1], "")
 
     def test_budget_exhaustion_denies(self):
-        script = (f"import sys; sys.path.insert(0, {str(ROOT / 'guard')!r}); import agentjig_guard as g; "
+        script = (f"import sys; sys.path.insert(0, {str(ROOT / 'plugins' / 'agentjig-guard' / 'scripts')!r}); import agentjig_guard as g; "
                   f"from pathlib import Path; g.USER_ALLOW=Path({str(self.allow)!r}); g.AUDIT_DIR=Path({str(g.AUDIT_DIR)!r}); "
                   "g.BUDGET_SECONDS=-1; sys.exit(g.main())")
         r = subprocess.run([sys.executable, "-c", script], input=json.dumps(self.pretool("git push")),
@@ -534,9 +647,9 @@ class PatchAndEvents(GuardBase):
         spaced = Path(self.tmp.name) / "dir with space"
         spaced.mkdir()
         guard = spaced / "agentjig_guard.py"
-        shutil.copy(ROOT / "guard" / "agentjig_guard.py", guard)
+        shutil.copy(ROOT / "plugins" / "agentjig-guard" / "scripts" / "agentjig_guard.py", guard)
         (spaced / "agentjig_guard.allow.json").write_text(json.dumps(POLICY))
-        tpl = json.loads((ROOT / "guard" / "hooks.template.json").read_text())
+        tpl = json.loads((ROOT / "plugins" / "agentjig-guard" / "codex-hooks.template.json").read_text())
         cmd = tpl["hooks"]["PreToolUse"][0]["hooks"][0]["command"]
         cmd = cmd.replace("__PYTHON__", sys.executable).replace("__GUARD__", str(guard))
         r = subprocess.run(["/bin/sh", "-c", cmd], input=json.dumps(self.pretool("curl -k https://pypi.org")),

@@ -1,7 +1,7 @@
 {
   "name": "agentjig",
-  "version": "0.2.0",
-  "description": "agentjig core: a gated production delivery loop for AI coding agents, offline knowledge intake, enterprise guardrails, secure open-source supply chain, regulated-software practice, build-verify, and delivery evidence. For locked-down and regulated enterprises.",
+  "version": "0.3.0-beta.1",
+  "description": "Production-readiness gates for AI coding agents, built on Superpowers (process) and Ponytail (minimalism): a 10-stage delivery loop with evidence at each stage, offline knowledge intake, enterprise guardrails, supply-chain checks, regulated-software practice and a local-model probe.",
   "license": "MIT",
   "author": {
     "name": "Prateek Mulye",
@@ -16,7 +16,11 @@
     "guardrails",
     "supply-chain",
     "regulated",
-    "gxp",
+    "production-ready",
     "verification"
+  ],
+  "dependencies": [
+    "superpowers@claude-plugins-official",
+    "ponytail@ponytail"
   ]
 }

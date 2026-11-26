@@ -4,23 +4,22 @@
     "name": "Prateek Mulye"
   },
   "metadata": {
-    "description": "agentjig: production delivery gates, offline knowledge intake and guardrails for AI coding agents in regulated, locked-down teams. Core + Microsoft 365 + manufacturing packs."
+    "description": "agentjig: production-readiness gates for AI coding agents, built on Superpowers and Ponytail. Core skills + guard hook."
   },
+  "allowCrossMarketplaceDependenciesOn": [
+    "claude-plugins-official",
+    "ponytail"
+  ],
   "plugins": [
     {
       "name": "agentjig",
       "source": "./plugins/agentjig",
-      "description": "agentjig core: a gated production delivery loop for AI coding agents, offline knowledge intake, enterprise guardrails, secure open-source supply chain, regulated-software practice, build-verify, and delivery evidence. For locked-down and regulated enterprises."
+      "description": "Production gates for AI coding agents, built on Superpowers (process) and Ponytail (minimalism): a 10-stage delivery loop with evidence at each stage, offline knowledge intake, enterprise guardrails, supply-chain checks, regulated-software practice and a local-model probe."
     },
     {
-      "name": "agentjig-microsoft365",
-      "source": "./plugins/agentjig-microsoft365",
-      "description": "agentjig pack for Microsoft-365-first enterprises without cloud hosting: SharePoint/Power Platform integration patterns (incl. a no-admin OneDrive-sync bridge) and self-contained local Docker stacks on Windows."
-    },
-    {
-      "name": "agentjig-manufacturing",
-      "source": "./plugins/agentjig-manufacturing",
-      "description": "agentjig pack for manufacturing: human-in-control production scheduling with OR-Tools CP-SAT and workforce data, Excel/VBA rule recovery, on-prem vision AI with evaluation gates, and shop-floor UX."
+      "name": "agentjig-guard",
+      "source": "./plugins/agentjig-guard",
+      "description": "Opt-in guardrail hook for AI coding agents: blocks TLS bypass, pushes/downloads/packages outside your allowlist, secrets or raw data in commits, destructive deletes and edits to its own config; fail-closed; redacted local audit log. A guardrail, not an enforcement boundary."
     }
   ]
 }

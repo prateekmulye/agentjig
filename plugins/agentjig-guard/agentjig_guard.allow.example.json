@@ -1,0 +1,16 @@
+{
+  "_comment": "Copy to %USERPROFILE%\\.codex\\hooks\\agentjig_guard.allow.json. Only a HUMAN edits this file: the guard blocks the agent from changing it, and repositories cannot widen it. Entries: a host (pypi.org, which also matches subdomains) or a host/path prefix (github.com/your-org). Everything not listed is denied.",
+  "git_hosts": [
+    "github.com/YOUR-COMPANY-ORG"
+  ],
+  "download_hosts": [
+    "YOUR-INTERNAL-MIRROR.example.com"
+  ],
+  "packages": {
+    "pypi": ["pydantic", "pytest", "ruff"],
+    "npm": [],
+    "winget": ["Git.Git", "astral-sh.uv"]
+  },
+  "data_paths": ["tests/fixtures/**"],
+  "blocked_paths": ["knowledge/sources/**", "knowledge/extract/**"]
+}

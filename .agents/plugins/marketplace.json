@@ -17,22 +17,10 @@
       "category": "Productivity"
     },
     {
-      "name": "agentjig-microsoft365",
+      "name": "agentjig-guard",
       "source": {
         "source": "local",
-        "path": "./plugins/agentjig-microsoft365"
-      },
-      "policy": {
-        "installation": "AVAILABLE",
-        "authentication": "ON_INSTALL"
-      },
-      "category": "Productivity"
-    },
-    {
-      "name": "agentjig-manufacturing",
-      "source": {
-        "source": "local",
-        "path": "./plugins/agentjig-manufacturing"
+        "path": "./plugins/agentjig-guard"
       },
       "policy": {
         "installation": "AVAILABLE",

@@ -474,7 +474,7 @@ def extract(path: Path, speakers: Speakers, max_patterns: int):
         return "text", path.read_text(encoding="utf-8", errors="replace").splitlines(), "copied"
     if ext in MEDIA:
         sib = [p.name for p in path.parent.glob(path.stem + ".*") if p.suffix.lower() in (".vtt", ".srt", ".docx")]
-        hint = f"transcript found: {', '.join(sib)}" if sib else "no transcript: download it from Teams/Stream, or see skill (optional local transcription)"
+        hint = f"transcript found: {', '.join(sib)}" if sib else "no transcript: download the transcript from your meeting tool, or see skill (optional local transcription)"
         return "media", None, hint
     if ext == ".pdf":
         return "pdf", None, "skipped: export to .docx/.txt, or use an approved PDF library"
@@ -545,7 +545,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("sources_dir", type=Path)
     ap.add_argument("out_dir", type=Path)
-    ap.add_argument("--speaker-map", type=Path, help='JSON {"Real Name": "Scheduler"}; kept local')
+    ap.add_argument("--speaker-map", type=Path, help='JSON {"Real Name": "Domain owner"}; kept local')
     ap.add_argument("--keep-names", action="store_true", help="do not pseudonymize speakers")
     ap.add_argument("--max-patterns", type=int, default=50)
     ap.add_argument("--force", action="store_true", help="re-extract unchanged files")

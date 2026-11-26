@@ -1,6 +1,6 @@
 ---
 name: regulated-software
-description: Use when building or changing anything that creates, edits, signs, or reports records that FDA, EU GMP, ISO, or other regulators or auditors may inspect, such as Gemba observations feeding CAPA, quality actions, batch or production schedules, or electronic signatures. Covers GxP classification, 21 CFR Part 11, ALCOA+, audit trails, risk-based validation (CSA), and AI-in-the-loop controls.
+description: Use when building or changing anything that creates, edits, signs, or reports records that FDA, EU GMP, ISO, or other regulators or auditors may inspect, such as quality records, corrective actions, batch records, clinical or financial records, or electronic signatures, in a project whose AGENTS.md says it is regulated. Covers GxP classification, 21 CFR Part 11, ALCOA+, audit trails, risk-based validation (CSA), and AI-in-the-loop controls.
 ---
 
 # Regulated software (GxP-aware engineering)
@@ -10,16 +10,17 @@ the software ready for their decisions, and cheap to validate.
 
 ## Step 1: classify (write it in the project's AGENTS.md)
 
-First, ask Quality **which regulatory frame applies to this site and product line**. Don't
-assume. Sites differ, even inside one company. Common frames (confirm the current text before quoting any):
+First, ask Quality/Compliance **which regulatory frame applies to this system and product**. Don't
+assume. Products and sites differ, even inside one company. Common frames (confirm the current text before quoting any):
 
-| Product made at the site | Typical frame |
+| Product or domain | Typical frame |
 |---|---|
 | Medical / in-vitro diagnostic devices | FDA QMSR (21 CFR 820) / ISO 13485 |
 | Drugs / APIs | FDA cGMP 21 CFR 210/211, ICH Q7/Q9/Q10 |
 | Food / food-contact | 21 CFR 117 and others |
-| Any of the above, EU sites | EU GMP incl. EudraLex Annex 11 (computerised systems) |
+| Any of the above, in the EU | EU GMP incl. EudraLex Annex 11 (computerised systems) |
 | Not product-regulated | Company QMS (often ISO 9001) |
+| Other regulated domain | Ask Compliance; record the frame they name and its source |
 
 Record the answer in the project's `AGENTS.md`. Then ask: *Does this system create or modify
 records required by that frame (a "predicate rule"), or records used to make quality decisions?*
@@ -28,7 +29,7 @@ records required by that frame (a "predicate rule"), or records used to make qua
 - **No → non-GxP**, but still build the controls below. They're cheap now and expensive later.
 - **Unknown → treat as GxP.**
 
-Context for device sites (verify the current text before quoting it): FDA's QMSR (revised 21 CFR 820)
+Context for medical-device products (verify the current text before quoting it): FDA's QMSR (revised 21 CFR 820)
 incorporates ISO 13485:2016 by reference and took effect **2026-02-02** (FDA QMSR page).
 FDA's Computer Software Assurance guidance promotes risk-based, critical-thinking assurance
 over exhaustive scripted testing. Confirm its current status and scope on fda.gov.
@@ -37,14 +38,14 @@ over exhaustive scripted testing. Confirm its current status and scope on fda.go
 
 | Control | Implementation |
 |---|---|
-| **Attributable** | Every write records the authenticated user (Entra identity from Power Apps/SharePoint, or the OS user for local tools). No shared accounts. |
-| **Audit trail** | Append-only `audit_event(id, at_utc, actor, action, entity, entity_id, before_json, after_json, reason)`. Never UPDATE/DELETE it. In SharePoint, use list versioning plus an audit list written by the flow. |
+| **Attributable** | Every write records the authenticated user (identity from the platform's authentication, or the OS user for local tools). No shared accounts. |
+| **Audit trail** | Append-only `audit_event(id, at_utc, actor, action, entity, entity_id, before_json, after_json, reason)`. Never UPDATE/DELETE it. |
 | **No silent edits** | Changes to a submitted record need a reason; the original stays visible. Soft-delete only. |
-| **Contemporaneous** | Timestamps in UTC from the server or flow, not the client device clock. Show local time in the UI. |
+| **Contemporaneous** | Timestamps in UTC from the server, not the client device clock. Show local time in the UI. |
 | **Original / accurate** | Store raw photos/audio unmodified with SHA-256; derived files (thumbnails, blurred copies) are separate and linked. |
-| **Enduring / available** | Records live in SharePoint (retention label) or a backed-up DB. Restore is tested. |
+| **Enduring / available** | Records live in an approved system of record with a retention policy, or a backed-up DB. Restore is tested. |
 | **E-signature** (only if required) | Signature = user + meaning ("Reviewed", "Approved") + timestamp, bound to the record hash; re-authentication at signing. Prefer an existing approved e-sign system over building one. |
-| **Access control** | Roles (`walker`, `area_owner`, `quality_reviewer`, `admin`) enforced server-side or by SharePoint permissions, not just hidden buttons. |
+| **Access control** | Roles (e.g. `submitter`, `record_owner`, `quality_reviewer`, `admin`) enforced server-side or by the storage platform's permissions, not just hidden buttons. |
 
 ## Step 3: AI in the loop (non-negotiable pattern)
 
@@ -66,7 +67,7 @@ Templates are in this skill's `assets/` folder:
 ## Red flags to raise immediately
 
 - A requirement says "delete" for a submitted record.
-- Shared logins on the shop-floor tablet.
+- Shared logins on a shared device or service account.
 - A client-side clock used for record timestamps.
 - An AI output written directly into a quality record field.
 - Edits possible after approval with no new approval.

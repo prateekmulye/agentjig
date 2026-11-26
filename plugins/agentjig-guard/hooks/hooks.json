@@ -1,0 +1,43 @@
+{
+  "description": "agentjig guard: blocks risky agent actions (TLS bypass, pushes/downloads/packages outside your allowlist, secrets or raw data in commits, destructive deletes, edits to the guard) and keeps a redacted local audit log in ~/.agentjig/audit.",
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume|clear|compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node -e \"require(require('path').join(process.env.CLAUDE_PLUGIN_ROOT,'scripts','run-guard.js'))\"",
+            "timeout": 15,
+            "statusMessage": "agentjig guard: loading policy"
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node -e \"require(require('path').join(process.env.CLAUDE_PLUGIN_ROOT,'scripts','run-guard.js'))\"",
+            "timeout": 15,
+            "statusMessage": "agentjig guard: checking prompt"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash|apply_patch|Edit|Write|MultiEdit|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node -e \"require(require('path').join(process.env.CLAUDE_PLUGIN_ROOT,'scripts','run-guard.js'))\"",
+            "timeout": 30,
+            "statusMessage": "agentjig guard: checking action"
+          }
+        ]
+      }
+    ]
+  }
+}
