@@ -1,6 +1,6 @@
 ---
 name: oss-supply-chain
-description: Use before adding, upgrading, or approving any open-source package, GitHub Action, container image, VS Code extension, model weights, or tool, and when setting up lockfiles, CI pinning, SBOMs or vulnerability scans. Picks open source that is safe to run inside a regulated company. Pairs with the agentjig guard allowlist.
+description: Use before adding, upgrading, or approving any open-source package, GitHub Action, container image, VS Code extension, model weights, or tool, and when setting up lockfiles, CI pinning, SBOMs or vulnerability scans. Picks open source that is safe to run inside a company, regulated or not. Pairs with the agentjig guard allowlist.
 ---
 
 # Open source, securely sourced

@@ -30,7 +30,7 @@
   <g text-anchor="middle">
     <text class="h" x="500" y="270">Every stage has a gate</text>
     <text class="hs" x="500" y="296">an artifact a reviewer, auditor or</text>
-    <text class="hs" x="500" y="316">promotion committee can read</text>
+    <text class="hs" x="500" y="316">teammate can read</text>
     <rect x="404" y="334" width="192" height="30" rx="15" fill="#fff4e5" stroke="#ff9f43"/>
     <text class="sub" x="500" y="354" style="fill:#9a4d00;font-weight:600">Production Definition of Done</text>
   </g>

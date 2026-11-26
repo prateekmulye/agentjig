@@ -1,0 +1,29 @@
+{
+  "name": "agentjig",
+  "version": "0.3.0-beta.1",
+  "license": "MIT",
+  "description": "Production-readiness gates for AI coding agents, built on Superpowers and Ponytail: a gated delivery loop, offline knowledge intake, enterprise guardrails, open-source supply-chain checks, regulated-software practice, build-verify, and delivery evidence.",
+  "author": {
+    "name": "Prateek Mulye",
+    "url": "https://prateekmulye.dev"
+  },
+  "homepage": "https://github.com/prateekmulye/agentjig",
+  "repository": "https://github.com/prateekmulye/agentjig",
+  "keywords": [
+    "agent-skills",
+    "codex",
+    "delivery",
+    "guardrails",
+    "supply-chain",
+    "regulated",
+    "production-ready",
+    "verification"
+  ],
+  "skills": "./skills/",
+  "hooks": "./hooks/hooks.json",
+  "interface": {
+    "displayName": "agentjig",
+    "shortDescription": "Production delivery gates for AI coding agents",
+    "category": "Productivity"
+  }
+}

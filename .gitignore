@@ -5,3 +5,6 @@ secrets/
 __pycache__/
 .venv/
 .DS_Store
+
+# Claude Code session write markers
+.cc-writes

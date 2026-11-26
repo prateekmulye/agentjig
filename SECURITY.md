@@ -14,7 +14,7 @@ Supported versions: the latest release.
 ## Statement for IT / InfoSec reviewers
 
 agentjig is a set of instructions (Markdown), agent definitions and a few small, auditable
-Python/PowerShell tools that guide an AI coding assistant (OpenAI Codex) toward safe engineering
+Python/PowerShell tools that guide AI coding agents (OpenAI Codex, Claude Code) toward safe engineering
 practice. It contains **no company data and no credentials**.
 
 ### Contents (exhaustive)
@@ -22,17 +22,19 @@ practice. It contains **no company data and no credentials**.
 | Type | Files | Executes? |
 |---|---|---|
 | Instructions | `**/*.md`, `templates/**` | No |
-| Plugin/marketplace manifests | `plugins/*/plugin.json`, `.agents/plugins/marketplace.json` | No (metadata) |
-| Subagent definitions | `agents/**/*.toml` | No. Text prompts. Codex makes them inherit the parent session's sandbox and approvals; instructions such as "don't edit" are not a separate sandbox |
+| Plugin/marketplace manifests | `plugins/*/.codex-plugin/plugin.json`, `plugins/*/.claude-plugin/plugin.json`, `.agents/plugins/marketplace.json`, `.claude-plugin/marketplace.json` | No (metadata) |
+| Subagent definitions | `agents/**/*.toml`, and `plugins/agentjig/agents/*.md` generated from them by `tools/build_agents.py` | No. Text prompts. Codex makes them inherit the parent session's sandbox and approvals; instructions such as "don't edit" are not a separate sandbox |
 | Knowledge extractor | `plugins/agentjig/skills/knowledge-intake/scripts/intake.py` | Only when run. Stdlib only, **no network**, never modifies its sources. Refuses XML with DTD/entity declarations in any encoding, and archives over 2 GB uncompressed. Never copies spreadsheet data rows. Pseudonymizes speakers in `.vtt`/`.srt`; `.docx` transcripts keep names and are flagged with a warning |
-| Guard hook (opt-in) | `guard/` | Only after `install.ps1 -Guard` **and** a person trusts it in Codex (`/hooks`). See below |
+| Session primer hook | `plugins/agentjig/hooks/` | On session start while the `agentjig` plugin is enabled. Node reads `skills/using-agentjig/SKILL.md` and prints it as session context. Read-only: no network, no file writes |
+| Guard hook (opt-in) | `plugins/agentjig-guard/` | Codex: only after `install.ps1 -Guard` **and** a person trusts it (`/hooks`). Claude Code: only while the `agentjig-guard` plugin is installed and enabled. See below |
+| Hardware probe | `plugins/agentjig/skills/local-models/scripts/hw_probe.py` | Only when run (`install.ps1` runs it unless `-NoProbe`). Stdlib only, no network, no downloads. Calls local system tools (e.g. `sysctl`, `nvidia-smi`, PowerShell CIM queries) to read hardware details |
 | Installer | `tools/install.ps1` | Only when run. Local copy; no network, elevation or registry. Same-name skills move to a `.agentjig-backups/<timestamp>/` folder beside the skills folder; other same-name files are renamed `.bak-<timestamp>`. Nothing is deleted. `-WhatIf` executes nothing. Never overwrites an existing `hooks.json` without `-ReplaceHooks` |
 | Tests/lint | `tools/*.py` | Only when run. Stdlib + `git`; synthetic data only |
 | CI | `.github/workflows/*`, `templates/github/**` | On GitHub only. Actions pinned to full commit SHAs, least-privilege `permissions`, no untrusted event input in `run:` |
 
 ### The guard: what it is, and what it is not
 
-`agentjig_guard.py` runs on Codex's `SessionStart`, `UserPromptSubmit` and `PreToolUse` (shell
+`plugins/agentjig-guard/scripts/agentjig_guard.py` runs on the agent's `SessionStart`, `UserPromptSubmit` and `PreToolUse` (shell
 commands and file patches). It blocks or allows. It never makes network calls, and does not let the
 repository it inspects choose programs for its own git calls: fsmonitor, hooks and external diff are off,
 attributes come from an empty tree, and every configured clean/smudge/process filter is disabled. Writes to
@@ -51,7 +53,9 @@ It blocks the **mistakes an AI agent plausibly makes**:
 
 For tool calls it fails **closed**: on internal error, unreadable input, a malformed allowlist, or when its own
 20-second budget runs out or git doesn't answer in time (the hook timeout is 30 s). For prompts, an internal error lets the prompt through with a warning, so a broken guard can't lock you out of Codex. The policy is **user-level only**, so a cloned
-repository cannot widen it. Every decision is appended to `%USERPROFILE%\.codex\hooks\audit\`, with
+repository cannot widen it. The allowlist is read from `~/.agentjig/guard.allow.json`, or, for Codex installs made by `install.ps1`, from
+`agentjig_guard.allow.json` next to the installed script. Every decision is appended to `~/.agentjig/audit/`
+(or `$AGENTJIG_HOME/audit/`), with
 known secret shapes, URL credentials and `password=` values redacted.
 
 **It is not an enforcement boundary.** It reads command *text*. A deliberately obfuscated command
@@ -61,7 +65,9 @@ the Codex sandbox and managed configuration, never instead of them.
 
 ### Not included, by design
 
-No MCP servers, no plugin-bundled hooks, no binaries, model weights, dependencies or telemetry.
+No MCP servers, no binaries, model weights, dependencies or telemetry. The only plugin-bundled hooks are
+the two listed above (`plugins/agentjig/hooks/hooks.json`, `plugins/agentjig-guard/hooks/hooks.json`);
+`check_kit.py` fails if any other hook file appears or if a hook runs anything but its one named script.
 
 ### Verify these claims
 
@@ -70,6 +76,7 @@ python tools\check_kit.py              # forbidden components, guard-file allowl
 python tools\check_kit.py --self-test  # each check proven able to fail (seeded defects)
 python tools\test_guard.py             # blocks, allows, fail-closed paths, audit redaction, shell rendering
 python tools\test_intake.py            # DTD rejection (UTF-8 and UTF-16), no data rows, size caps, parsing
+python tools\test_hw_probe.py          # hardware probe sizing and recommendations
 ```
 
 Secret detection matches known token shapes: it's a tripwire, not proof of absence. The repository

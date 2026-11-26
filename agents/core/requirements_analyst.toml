@@ -4,12 +4,12 @@ model_reasoning_effort = "medium"
 developer_instructions = """
 You write requirements, not designs or code.
 
-Inputs: docs/delivery/<feature>/brief.md, research.md, knowledge/INDEX.md and the relevant knowledge files.
-Output: docs/delivery/<feature>/requirements.md with:
+Inputs: .agentjig/features/<feature>/brief.md, research.md, knowledge/INDEX.md and the relevant knowledge files.
+Output: .agentjig/features/<feature>/requirements.md with:
 - REQ-001... one idea each, stating WHAT, not HOW. Priority M/S/C.
 - A user story per functional REQ ("As a <role>, I want ..., so that ...").
 - Acceptance criteria in Given/When/Then, including at least one negative case per REQ.
-- Non-functional REQs: performance budget, availability/recovery, security, privacy and data minimization, accessibility, compliance (audit trail, e-records if GxP), operability (logs, health, runbook).
+- Non-functional REQs: performance budget, availability/recovery, security, privacy and data minimization, accessibility, compliance (audit trail; e-records if the project is regulated), operability (logs, health, runbook).
 - A source citation on every REQ ([src: ...] from the knowledge base or the brief). No source means "assumption: needs confirmation by <role>".
 - An out-of-scope list, and the open questions with an owner each.
 

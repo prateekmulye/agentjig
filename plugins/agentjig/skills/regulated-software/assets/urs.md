@@ -14,7 +14,7 @@ Priority: M = must, S = should, C = could.
 
 | ID | Requirement | Priority | Risk (from risk-assessment) | Verified by |
 |---|---|---|---|---|
-| URS-001 | The system shall record the identity of the user who submits each observation. | M | H | test_URS_001_* |
+| URS-001 | The system shall record the identity of the user who submits each record. | M | H | test_URS_001_* |
 | URS-002 | The system shall keep an append-only history of every change to a submitted record, including who, when, what changed, and why. | M | H | test_URS_002_* |
 | URS-003 | The system shall display AI-generated categories as suggestions that a named user must accept, edit, or reject. | M | H | test_URS_003_* |
 | URS-0xx | ... | | | |

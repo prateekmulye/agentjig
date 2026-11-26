@@ -6,9 +6,9 @@ Last updated: <date> · Sources processed: <n> (see extract/INDEX.md, local only
 
 ## Read first
 - requirements.md: what the system must do (URS candidates), cited
-- rules.md: business/scheduling rules R-xxx with status candidate|confirmed|rejected
+- rules.md: business rules R-xxx with status candidate|confirmed|rejected
 - open-questions.md: unresolved items, each with an owner
-- glossary.md: plant vocabulary (line names, product families, abbreviations)
+- glossary.md: domain vocabulary (product names, internal terms, abbreviations)
 - decisions.md: decisions with who/when/source
 - stakeholders.md: roles, what they care about, how they'll judge success
 
@@ -24,7 +24,7 @@ Last updated: <date> · Sources processed: <n> (see extract/INDEX.md, local only
 
 | ID | Rule (domain owner's words) | Type (hard/soft/tie-break) | Status | Sources | Confirmed by / date |
 |---|---|---|---|---|---|
-| R-001 | Each order runs on exactly one eligible line | hard | candidate | [src: meetings/kickoff.vtt @00:03:10]; [src: plan.xlsm Plan!F:F pattern #1] | |
+| R-001 | Each order is assigned to exactly one owner | hard | candidate | [src: meetings/kickoff.vtt @00:03:10]; [src: plan.xlsm Plan!F:F pattern #1] | |
 
 # open-questions.md row format
 
