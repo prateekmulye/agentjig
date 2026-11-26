@@ -574,7 +574,7 @@ class PatchAndEvents(GuardBase):
             self.deny(bad, "gate.py seal")
         self.deny("git -c a=b --no-pager -C . notes --ref=agentjig add -f -m x HEAD", "gate.py seal")
         self.allow_("git -c color.ui=never log --oneline -- notes")  # "notes" as a path, not the subcommand
-        for evil in (" -c --=!" * 4000, "-c ! " * 4000, "-- -" * 4000):  # CodeQL py/redos inputs
+        for evil in (" -c --=!" * 4000, "-c ! " * 4000, "-- -" * 4000, " --" * 4000, " ---" * 4000):  # CodeQL py/redos inputs
             t = time.monotonic()
             self.check("git" + evil + " x")
             self.assertLess(time.monotonic() - t, 2)
