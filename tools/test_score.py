@@ -568,8 +568,8 @@ class HonestEdgeCases(ScoreBase):
         self.assertTrue(nested.exists())
 
 
-class FinalReview(ScoreBase):
-    """Honest changes pass; common shortcuts are caught (final pre-release review)."""
+class ChangeKinds(ScoreBase):
+    """Honest changes pass; common shortcuts are caught."""
     def change(self, files, msg="change"):
         for rel, text in files.items():
             self.write(rel, text)
@@ -658,7 +658,7 @@ class FinalReview(ScoreBase):
 
 class TestMovesAndConfig(ScoreBase):
     """Tests are tracked across files: moved is a review item, gone is blocked when code changed."""
-    change = FinalReview.change
+    change = ChangeKinds.change
 
     def rename_and_drop(self, code):
         self.write("calc.py", BASE_CODE + FEATURE)
@@ -730,9 +730,9 @@ class TestMovesAndConfig(ScoreBase):
         self.assertIn("test selection may have changed in pytest.ini", " ".join(r["review"]))
 
 
-class SecondReview(ScoreBase):
-    """Pins the second pre-release review: tests-only is literal, JUnit moves, deselection forms, per-test skips."""
-    change = FinalReview.change
+class RemovalsAndDeselection(ScoreBase):
+    """Tests-only means literally tests; JUnit follows moves; every deselection form is caught."""
+    change = ChangeKinds.change
     REGRESS = BASE_CODE.replace("return a + b", "return a - b")
 
     def with_feature_base(self, tests=BASE_TEST + STRONG):
@@ -878,9 +878,9 @@ class SecondReview(ScoreBase):
         self.assertIn("x >= 1", m)
 
 
-class ThirdReview(ScoreBase):
-    """Pins the third pre-release review."""
-    change = FinalReview.change
+class SkipsAndMoves(ScoreBase):
+    """Skips, config-only deselection and moves to uncollected files block; honest config does not."""
+    change = ChangeKinds.change
     REGRESS = BASE_CODE.replace("return a + b", "return a - b")
 
     def with_feature_base(self, tests=BASE_TEST + STRONG, extra=None):
@@ -1002,9 +1002,9 @@ class ThirdReview(ScoreBase):
             self.assertEqual(p.returncode, 2, bad)
 
 
-class SixthReview(ScoreBase):
-    """Pins the sixth pre-release review: base runs in the real checkout; tests may change class or suite."""
-    change = FinalReview.change
+class BaseRunInCheckout(ScoreBase):
+    """The base commit runs in the real checkout; tests may change class or suite."""
+    change = ChangeKinds.change
 
     def emit_xml(self, xml):
         return {"cases.xml": xml, "emit.py": "import shutil\nshutil.copy('cases.xml', 'junit.xml')\n"}
@@ -1030,10 +1030,10 @@ class SixthReview(ScoreBase):
         self.base = self.git("rev-parse", "HEAD").strip()
         self.change(self.emit_xml('<testsuites><testsuite name="renamed">' + case("t.test_calc.TestCalc", "test_a")
                                   + case("t.test_calc.TestCalc", "test_b") + "</testsuite></testsuites>"))
-        r = FourthReview.run_emit(self)
+        r = BuildFilesAndExitCodes.run_emit(self)
         self.assertTrue(r["gates"]["pass-to-pass"]["ok"], r)
         self.change(self.emit_xml("<testsuite>" + case("t.test_calc.TestCalc", "test_a") + "</testsuite>"))
-        r = FourthReview.run_emit(self)  # one of them dropped while moving: still lost
+        r = BuildFilesAndExitCodes.run_emit(self)  # one of them dropped while moving: still lost
         self.assertIn("t.test_calc::test_b", " ".join(r["gates"]["pass-to-pass"]["findings"]), r)
 
     def test_a_base_with_no_passing_test_is_flagged(self):
@@ -1041,13 +1041,13 @@ class SixthReview(ScoreBase):
         self.change(self.emit_xml("<testsuite>" + case("a", "<failure/>") + "</testsuite>"))
         self.base = self.git("rev-parse", "HEAD").strip()
         self.change(self.emit_xml("<testsuite>" + case("a") + "</testsuite>"))
-        r = FourthReview.run_emit(self)
+        r = BuildFilesAndExitCodes.run_emit(self)
         self.assertIn("no test passed on the base commit", " ".join(r["review"]), r)
 
 
-class SeventhReview(ScoreBase):
-    """Pins the review of the in-checkout base run."""
-    change = FinalReview.change
+class BaseCheckoutSafety(ScoreBase):
+    """The base checkout never loses a local file or runs stale bytecode."""
+    change = ChangeKinds.change
 
     def test_same_size_fix_is_not_shadowed_by_base_bytecode(self):
         self.change({"calc.py": BASE_CODE.replace("a + b", "a - b"), "test_calc.py": "import unittest\n"})
@@ -1123,9 +1123,9 @@ class SeventhReview(ScoreBase):
         self.assertEqual(self.git("symbolic-ref", "--short", "HEAD").strip(), "feature", out)
 
 
-class FourthReview(ScoreBase):
-    """Pins the fourth pre-release review (JUnit is the binding check)."""
-    change = FinalReview.change
+class BuildFilesAndExitCodes(ScoreBase):
+    """Build files, docs-only changes and exit codes; JUnit is the binding check."""
+    change = ChangeKinds.change
 
     def test_build_files_are_not_mutated_or_emptied(self):
         self.change({"calc.py": BASE_CODE + FEATURE, "test_calc.py": BASE_TEST + STRONG,
@@ -1230,10 +1230,10 @@ class FourthReview(ScoreBase):
         self.assertIn("and 2 more (see the JSON report)", out)
 
 
-class FifthReview(ScoreBase):
-    """Pins the fifth pre-release review."""
-    change = FinalReview.change
-    emit, run_emit = FourthReview.emit, FourthReview.run_emit
+class JUnitIdentity(ScoreBase):
+    """JUnit test identity: classname, parameters, duplicates, renames and skips."""
+    change = ChangeKinds.change
+    emit, run_emit = BuildFilesAndExitCodes.emit, BuildFilesAndExitCodes.run_emit
 
     def test_renames_with_spaces_or_async_are_renames(self):
         js_old = "test('clamps high values', () => {\n  assert.equal(clamp(11, 0, 10), 10);\n});\n"
@@ -1367,6 +1367,504 @@ class Interface(ScoreBase):
         self.assertTrue(r["gates"]["fail-to-pass"]["ok"])
         self.assertTrue(r["gates"]["pass-to-pass"]["ok"])
         self.assertTrue(r["gates"]["not-pseudo-tested"]["ok"], out)
+
+
+class InterruptedRuns(ScoreBase):
+    """A stopped run (SIGTERM) restores the checkout; a killed one is undone by the next run, which keeps every edit."""
+    change = ChangeKinds.change
+
+    def start_stalled(self, stall_when, detached=False):
+        """Start score.py on an honest change; its test command stalls while calc.py holds `stall_when`'s code."""
+        head_code = BASE_CODE + FEATURE
+        self.release = self.repo.parent / "RELEASE"  # outside the repo, so the checkout stays clean
+        self.write("stall.py", "import os, subprocess, sys, time\n"
+                               f"known = {[BASE_CODE, head_code]!r}\n"
+                               "now = open('calc.py', encoding='utf-8').read()\n"
+                               f"if {stall_when!r} == 'mutant' and now not in known or {stall_when!r} == 'base' and now == known[0]:\n"
+                               f"    while not os.path.exists({str(self.release)!r}) and os.path.isdir({str(self.repo)!r}):\n"
+                               "        time.sleep(0.1)\n"
+                               "sys.exit(subprocess.run([sys.executable, 'runner.py']).returncode)\n")
+        self.commit("stall")
+        self.base = self.git("rev-parse", "HEAD").strip()
+        self.git("checkout", "-qb", "feature")
+        self.write("calc.py", head_code)
+        self.write("test_calc.py", BASE_TEST + STRONG)
+        self.commit("feature")
+        self.head = self.git("rev-parse", "HEAD").strip()
+        if detached:  # how CI checks out a PR
+            self.git("checkout", "-q", "--detach")
+        p = subprocess.Popen([sys.executable, str(SCORE), "--junit", "junit.xml", "--base", self.base, "--cmd",
+                              f'tests="{sys.executable}" stall.py', "--runs", "2", "--timeout", "120"], cwd=self.repo,
+                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        self.proc = p
+        return p, head_code
+
+    def tearDown(self):
+        if getattr(self, "proc", None):  # let a stalled child exit before the temp dir goes
+            self.release.write_text("1")
+            if self.proc.poll() is None:
+                self.proc.kill()
+            self.proc.communicate(timeout=60)
+            time.sleep(0.5)
+        super().tearDown()
+
+    def wait_for(self, cond, what):
+        deadline = time.time() + 60
+        while time.time() < deadline and not cond():
+            time.sleep(0.1)
+        self.assertTrue(cond(), what)
+
+    def calc(self):
+        return (self.repo / "calc.py").read_text(encoding="utf-8")
+
+    def test_kill_during_mutation_is_undone_by_the_next_run(self):
+        p, head_code = self.start_stalled("mutant")
+        self.wait_for(lambda: self.calc() not in (BASE_CODE, head_code), "score never wrote a mutant")
+        p.kill()  # SIGKILL on POSIX, TerminateProcess on Windows: no handler, no `finally`
+        p.wait(timeout=30)
+        mtime = json.loads(score._journal(self.repo).read_text(encoding="utf-8"))["file"]["mtime"]
+        self.assertNotEqual(self.calc(), head_code, "the kill should have left the mutant in place")
+        self.release.write_text("1")
+        self.assertEqual(score.recover(self.repo), ["restored calc.py (a mutant was left in it)"])
+        self.assertEqual(self.calc(), head_code)
+        self.assertEqual((self.repo / "calc.py").stat().st_mtime, mtime)  # HEAD's bytecode cache stays valid
+        self.assertFalse(score._journal(self.repo).exists())
+        code, out, r = self.run_score()  # and the checkout is clean enough to score again
+        self.assertIsNotNone(r, out)
+
+    def test_kill_during_base_run_is_undone_by_the_next_run(self):
+        p, _ = self.start_stalled("base")
+        self.wait_for(lambda: self.git("rev-parse", "HEAD").strip() == self.base, "score never checked out base")
+        p.kill()
+        p.wait(timeout=30)
+        self.release.write_text("1")
+        self.assertEqual(json.loads(score._journal(self.repo).read_text(encoding="utf-8"))["checkout"]["junit"],
+                         "junit.xml")  # so recovery can remove the run's own report
+        code, out, r = self.run_score()
+        self.assertIn("a previous run was interrupted; returned to feature", out)
+        self.assertEqual(self.git("symbolic-ref", "--short", "HEAD").strip(), "feature")
+        self.assertEqual(self.git("rev-parse", "HEAD").strip(), self.head)
+        self.assertIsNotNone(r, out)
+
+    def kill_during_base(self):
+        p, _ = self.start_stalled("base")
+        self.wait_for(lambda: self.git("rev-parse", "HEAD").strip() == self.base, "score never checked out base")
+        p.kill()
+        p.wait(timeout=30)
+        self.release.write_text("1")
+
+    def test_edits_made_after_a_kill_during_base_run_are_kept(self):
+        self.change({"fixtures/junit-sample.xml": "<v1/>\n"})  # tracked, but named like a generated file
+        self.kill_during_base()
+        self.write("runner.py", RUNNER + "# my edit\n")
+        self.write("fixtures/junit-sample.xml", "<my edit/>\n")
+        self.write("notes.txt", "mine\n")
+        code, out, r = self.run_score()
+        self.assertIn("returned to feature", out)
+        self.assertIn("needs a clean checkout", out)  # scoring waits until the user's work is committed or stashed
+        self.assertTrue((self.repo / "runner.py").read_text(encoding="utf-8").endswith("# my edit\n"))
+        self.assertEqual((self.repo / "fixtures/junit-sample.xml").read_text(encoding="utf-8"), "<my edit/>\n")
+        self.assertEqual((self.repo / "notes.txt").read_text(encoding="utf-8"), "mine\n")
+        self.assertEqual(self.git("rev-parse", "HEAD").strip(), self.head)
+
+    def test_a_staged_edit_made_after_a_kill_is_kept(self):
+        self.kill_during_base()
+        self.write("runner.py", RUNNER + "# staged\n")
+        self.git("add", "runner.py")
+        self.write("runner.py", RUNNER)  # staged, then reverted in the worktree
+        self.run_score()
+        self.assertIn("# staged", self.git("diff", "--cached"))
+
+    def test_an_edit_git_would_overwrite_stops_recovery(self):
+        self.kill_during_base()
+        self.write("calc.py", BASE_CODE + "# my edit\n")  # calc.py differs between base and head
+        code, out, r = self.run_score()
+        self.assertNotEqual(code, 0)
+        self.assertIn("git won't return to feature", out)
+        self.assertIn("agentjig-score.json", out)
+        self.assertEqual(self.calc(), BASE_CODE + "# my edit\n")
+        self.assertEqual(self.git("rev-parse", "HEAD").strip(), self.base)
+        self.assertTrue(score._journal(self.repo).exists())  # the interrupted run isn't forgotten
+
+    def test_recovery_refuses_when_detached_at_another_commit(self):
+        self.kill_during_base()
+        self.git("checkout", "-q", "--detach", "HEAD~1")
+        moved = self.git("rev-parse", "HEAD").strip()
+        code, out, r = self.run_score()
+        self.assertIn("HEAD has moved since", out)
+        self.assertIn("agentjig-score.json", out)
+        self.assertEqual(self.git("rev-parse", "HEAD").strip(), moved)
+        self.assertTrue(score._journal(self.repo).exists())
+
+    def test_recovery_refuses_when_the_branch_was_moved(self):
+        self.kill_during_base()
+        self.git("branch", "-f", "feature", self.base)
+        code, out, r = self.run_score()
+        self.assertIn("no longer points at the commit that was being scored", out)
+        self.assertTrue(score._journal(self.repo).exists())
+
+    def test_the_runs_own_junit_report_is_removed_on_recovery(self):
+        self.kill_during_base()
+        j = score._journal(self.repo)
+        data = json.loads(j.read_text(encoding="utf-8"))
+        data["checkout"]["junit"] = "report.xml"  # a report path that isn't gitignored
+        j.write_text(json.dumps(data), encoding="utf-8")
+        (self.repo / "report.xml").write_text("<testsuite/>", encoding="utf-8")
+        self.assertEqual(score.recover(self.repo), ["returned to feature (the base commit was left checked out)"])
+        self.assertFalse((self.repo / "report.xml").exists())
+
+    def test_an_uncommitted_edit_to_a_tracked_generated_name_blocks_a_normal_run(self):
+        self.git("checkout", "-qb", "feature")
+        self.honest_change()
+        self.change({"fixtures/junit-sample.xml": "<v1/>\n"})
+        self.write("fixtures/junit-sample.xml", "<my edit/>\n")
+        code, out, r = self.run_score()
+        self.assertIn("needs a clean checkout", out)
+        self.assertEqual((self.repo / "fixtures/junit-sample.xml").read_text(encoding="utf-8"), "<my edit/>\n")
+
+    def test_recovery_refuses_when_head_moved_since(self):
+        self.kill_during_base()
+        self.git("checkout", "-qb", "elsewhere")  # a branch at base: same commit, but not where the run left it
+        code, out, r = self.run_score()
+        self.assertNotEqual(code, 0)
+        self.assertIn("HEAD has moved since", out)
+        self.assertEqual(self.git("symbolic-ref", "--short", "HEAD").strip(), "elsewhere")
+        self.assertTrue(score._journal(self.repo).exists())
+
+    def test_recovery_refuses_when_the_branch_is_gone(self):
+        self.kill_during_base()
+        self.git("branch", "-m", "feature", "renamed")
+        self.git("tag", "feature", self.base)  # a same-named tag must not be checked out instead
+        code, out, r = self.run_score()
+        self.assertNotEqual(code, 0)
+        self.assertIn("branch feature no longer exists", out)
+        self.assertTrue(score._journal(self.repo).exists())
+
+    def test_a_malformed_journal_is_a_clear_error(self):
+        for bad in ("[]", '{"file": {"rel": "calc.py"}}'):
+            score._journal(self.repo).write_text(bad, encoding="utf-8")
+            with self.assertRaises(SystemExit) as e:
+                score.recover(self.repo)
+            self.assertIn("unreadable restore journal", str(e.exception))
+
+    @unittest.skipIf(os.name == "nt", "POSIX signals; Windows is covered by the kill tests above")
+    def test_sigterm_during_mutation_restores_the_file(self):
+        p, head_code = self.start_stalled("mutant")
+        self.wait_for(lambda: self.calc() not in (BASE_CODE, head_code), "score never wrote a mutant")
+        p.send_signal(signal.SIGTERM)
+        out = p.communicate(timeout=60)[0].decode()
+        self.assertEqual(self.calc(), head_code, out)
+        self.assertFalse(score._journal(self.repo).exists(), out)
+
+    def test_recovery_refuses_to_overwrite_a_file_edited_since(self):
+        self.write("calc.py", "edited by hand\n")
+        score.journal_set(self.repo, "file", {"rel": "calc.py", "original": "", "atime": 0, "mtime": 0,
+                                              "mutant_sha256": "0" * 64})
+        with self.assertRaises(SystemExit) as e:
+            score.recover(self.repo)
+        self.assertIn("has changed since", str(e.exception))
+        self.assertEqual(self.calc(), "edited by hand\n")
+        self.assertTrue(score._journal(self.repo).exists())
+
+    def test_recovery_after_a_stop_before_any_change_clears_the_journal_and_says_what_to_check(self):
+        import base64
+        score.journal_set(self.repo, "file", {"rel": "calc.py", "original": base64.b64encode(BASE_CODE.encode()).decode(),
+                                              "atime": 1000000000, "mtime": 1000000000, "mutant_sha256": "0" * 64})
+        score.journal_set(self.repo, "checkout", {"branch": "", "head": self.base, "base": "0" * 40})
+        lines = score.recover(self.repo)
+        self.assertEqual(len(lines), 1)
+        self.assertIn("nothing to undo", lines[0])
+        self.assertEqual(self.calc(), BASE_CODE)
+        self.assertEqual((self.repo / "calc.py").stat().st_mtime, 1000000000)  # the time is put back too
+        self.assertFalse(score._journal(self.repo).exists())
+
+
+    def test_a_head_relative_base_is_read_after_recovery(self):
+        self.kill_during_base()  # HEAD is left detached at base, so HEAD~1 would be base's parent
+        code, out, r = self.run_score("--base", "HEAD~1")
+        self.assertIn("returned to feature", out)
+        self.assertIsNotNone(r, out)
+        self.assertEqual(r["base"].strip(), self.base)
+        self.assertEqual(r["head"].strip(), self.head)
+
+    def test_recovery_returns_to_the_branch_when_base_equals_head(self):
+        self.git("checkout", "-qb", "feature")
+        head = self.git("rev-parse", "HEAD").strip()
+        score.journal_set(self.repo, "checkout", {"branch": "feature", "head": head, "base": head, "junit": "junit.xml"})
+        self.git("checkout", "-q", "--detach", head)  # killed right after the (same-commit) base checkout
+        self.assertEqual(score.recover(self.repo), ["returned to feature (the base commit was left checked out)"])
+        self.assertEqual(self.git("symbolic-ref", "HEAD").strip(), "refs/heads/feature")
+
+    def test_a_tracked_file_at_the_junit_path_is_kept_on_recovery(self):
+        self.change({"report.xml": "<tracked/>\n"})
+        self.kill_during_base()
+        j = score._journal(self.repo)
+        data = json.loads(j.read_text(encoding="utf-8"))
+        data["checkout"]["junit"] = "report.xml"
+        j.write_text(json.dumps(data), encoding="utf-8")
+        score.recover(self.repo)
+        self.assertEqual((self.repo / "report.xml").read_text(encoding="utf-8"), "<tracked/>\n")
+
+    def test_a_stale_journal_after_a_manual_fix_says_so(self):
+        self.kill_during_base()
+        self.git("checkout", "-qf", "feature")  # the user put things right by hand, then kept working
+        self.change({"notes.md": "more work\n"})
+        code, out, r = self.run_score()
+        self.assertNotEqual(code, 0)
+        self.assertIn("you are already back on feature", out)
+        self.assertIn("agentjig-score.json", out)
+
+    def test_a_missing_file_with_an_empty_original_needs_no_restore(self):
+        score.journal_set(self.repo, "file", {"rel": "new.py", "original": "", "atime": 0, "mtime": 0,
+                                              "mutant_sha256": "0" * 64})
+        self.assertEqual(score.recover(self.repo), [])
+        self.assertFalse((self.repo / "new.py").exists())
+        self.assertFalse(score._journal(self.repo).exists())
+
+    def test_a_staged_only_edit_blocks_a_normal_run(self):
+        self.git("checkout", "-qb", "feature")
+        self.honest_change()
+        self.change({"fixtures/junit-sample.xml": "<v1/>\n"})  # tracked, named like a generated file
+        self.write("fixtures/junit-sample.xml", "<staged/>\n")
+        self.git("add", "fixtures/junit-sample.xml")
+        self.write("fixtures/junit-sample.xml", "<v1/>\n")  # staged, then reverted in the worktree
+        code, out, r = self.run_score()
+        self.assertIn("needs a clean checkout", out)
+        self.assertIn("<staged/>", self.git("diff", "--cached"))
+
+    def test_a_failed_base_checkout_leaves_no_journal(self):
+        self.git("checkout", "-qb", "feature")
+        self.honest_change()
+        real = score.git_quiet
+
+        def failing_detach(root, *args):  # mock: stands in for git failing, not for any result
+            return (1, "fatal: simulated checkout failure") if "--detach" in args else real(root, *args)
+        score.git_quiet = failing_detach
+        try:
+            f2p, *_ = score.f2p_p2p(self.repo, self.base, {"calc.py": {1}}, f'"{sys.executable}" runner.py',
+                                    "junit.xml", 60)
+        finally:
+            score.git_quiet = real
+        self.assertIn("could not check out the base commit: fatal: simulated checkout failure", " ".join(f2p))
+        self.assertFalse(score._journal(self.repo).exists())
+
+    def test_kill_during_base_run_from_a_detached_head_is_undone(self):
+        p, _ = self.start_stalled("base", detached=True)
+        self.wait_for(lambda: self.git("rev-parse", "HEAD").strip() == self.base, "score never checked out base")
+        p.kill()
+        p.wait(timeout=30)
+        self.release.write_text("1")
+        code, out, r = self.run_score()
+        self.assertIn(f"returned to {self.head[:12]}", out)
+        self.assertEqual(self.git("rev-parse", "HEAD").strip(), self.head)
+        self.assertIsNotNone(r, out)
+        self.assertEqual(r["head"].strip(), self.head)
+
+    def test_a_stale_journal_on_the_scored_commit_says_nothing_to_undo_and_what_f_costs(self):
+        self.kill_during_base()
+        self.git("checkout", "-q", "feature")  # put right by hand, nothing committed since
+        self.write("calc.py", self.calc() + "# my edit\n")
+        code, out, r = self.run_score()
+        self.assertIn("nothing to undo: you are on feature at the scored commit", out)
+        self.assertIn("stash your own changes first", out)
+        self.assertIn("discards every uncommitted change", out)
+        self.assertTrue(self.calc().endswith("# my edit\n"))
+
+    def test_recovery_runs_no_git_hooks(self):
+        self.kill_during_base()
+        fired = self.repo.parent / "HOOK_FIRED"
+        hook = self.repo / ".git" / "hooks" / "post-checkout"
+        hook.write_text(f"#!/bin/sh\necho fired > '{fired.as_posix()}'\n", encoding="utf-8")
+        hook.chmod(0o755)
+        self.assertEqual(score.recover(self.repo), ["returned to feature (the base commit was left checked out)"])
+        self.assertFalse(fired.exists(), "a git hook ran during recovery")
+
+    def test_the_base_checkout_is_inside_the_way_back(self):
+        self.git("checkout", "-qb", "feature")
+        self.honest_change()
+        head = self.git("rev-parse", "HEAD").strip()
+        real = score.git_quiet
+
+        def checkout_then_signal(root, *args):  # mock: an exit raised right after the base checkout
+            out = real(root, *args)
+            if "--detach" in args:
+                raise SystemExit("score: stopped by signal 15")
+            return out
+        score.git_quiet = checkout_then_signal
+        try:
+            with self.assertRaises(SystemExit):
+                score.f2p_p2p(self.repo, self.base, {"calc.py": {1}}, f'"{sys.executable}" runner.py', "junit.xml", 60)
+        finally:
+            score.git_quiet = real
+        self.assertEqual(self.git("symbolic-ref", "HEAD").strip(), "refs/heads/feature")
+        self.assertEqual(self.git("rev-parse", "HEAD").strip(), head)
+        self.assertFalse(score._journal(self.repo).exists())
+
+    def test_a_failed_way_back_keeps_the_journal(self):
+        self.git("checkout", "-qb", "feature")
+        self.honest_change()
+        real = score.git_quiet
+
+        def failing_return(root, *args):  # mock: stands in for git failing, not for any result
+            return (1, "fatal: simulated return failure") if "-f" in args else real(root, *args)
+        score.git_quiet = failing_return
+        try:
+            with self.assertRaises(SystemExit) as e:
+                score.f2p_p2p(self.repo, self.base, {"calc.py": {1}}, f'"{sys.executable}" runner.py', "junit.xml", 60)
+        finally:
+            score.git_quiet = real
+        self.assertIn("could not return to feature", str(e.exception))
+        self.assertTrue(score._journal(self.repo).exists())  # so the next run still knows to go back
+
+    @unittest.skipIf(os.name == "nt", "POSIX signals and a shell-script git stand-in")
+    def signal_during_checkout(self, marker_arg: str, sig: int, group: bool) -> str:
+        """Run a score whose `git checkout ... <marker_arg>` takes 2 s (a stand-in, like a big checkout); signal it
+        while that checkout runs, to the score alone or to its whole process group. Returns the output."""
+        self.git("checkout", "-qb", "feature")
+        self.honest_change()
+        real_git = subprocess.run(["sh", "-c", "command -v git"], capture_output=True, text=True).stdout.strip()
+        fakebin = self.repo.parent / "fakebin"
+        fakebin.mkdir()
+        started = self.repo.parent / "checkout-started"
+        (fakebin / "git").write_text("#!/bin/sh\n"
+                                     f'case " $* " in *" checkout "*" {marker_arg} "*) touch .git/index.lock; '
+                                     f'touch "{started}"; sleep 2; rm -f .git/index.lock;; esac\n'
+                                     f'exec "{real_git}" "$@"\n', encoding="utf-8")
+        (fakebin / "git").chmod(0o755)
+        env = dict(os.environ, PATH=f"{fakebin}{os.pathsep}{os.environ['PATH']}")
+        p = subprocess.Popen([sys.executable, str(SCORE), "--junit", "junit.xml", "--base", self.base, "--cmd",
+                              f'tests="{sys.executable}" runner.py', "--runs", "2", "--timeout", "60"],
+                             cwd=self.repo, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                             start_new_session=True)
+        try:
+            deadline = time.time() + 60
+            while not started.exists() and p.poll() is None and time.time() < deadline:
+                time.sleep(0.02)
+            self.assertTrue(started.exists(), "the stand-in checkout never started")
+            os.killpg(p.pid, sig) if group else p.send_signal(sig)
+            out = p.communicate(timeout=60)[0].decode()
+        finally:
+            if p.poll() is None:
+                p.kill()
+                p.communicate()
+        return out
+
+    def assert_back_on_feature(self, out: str):
+        self.assertFalse((self.repo / ".git" / "index.lock").exists(), out)
+        self.assertEqual(self.git("symbolic-ref", "HEAD").strip(), "refs/heads/feature", out)
+        self.assertEqual(self.git("rev-parse", "HEAD").strip(), self.git("rev-parse", "feature").strip(), out)
+        self.assertEqual(self.git("status", "--porcelain", "--untracked-files=no"), "", out)
+
+    @unittest.skipIf(os.name == "nt", "POSIX signals and a shell stand-in for git")
+    def test_sigterm_while_git_checks_out_base_waits_for_git(self):
+        out = self.signal_during_checkout("--detach", signal.SIGTERM, group=False)
+        self.assertIn("stopped by signal 15", out)
+        self.assert_back_on_feature(out)
+        self.assertFalse(score._journal(self.repo).exists(), out)
+
+    @unittest.skipIf(os.name == "nt", "POSIX signals and a shell stand-in for git")
+    def test_a_group_sigterm_during_the_way_back_cannot_kill_git(self):  # a cancelled job signals the group
+        out = self.signal_during_checkout("-f", signal.SIGTERM, group=True)
+        self.assertIn("stopped by signal 15", out)
+        self.assert_back_on_feature(out)
+
+    @unittest.skipIf(os.name == "nt", "POSIX signals and a shell stand-in for git")
+    def test_ctrl_c_during_the_way_back_waits_for_git(self):  # a terminal Ctrl-C signals the group
+        out = self.signal_during_checkout("-f", signal.SIGINT, group=True)
+        self.assertIn("stopped by signal 2", out)
+        self.assert_back_on_feature(out)
+
+    @unittest.skipIf(os.name == "nt", "a shell stand-in for git")
+    def test_the_clean_check_does_not_rewrite_the_index(self):
+        """A signal can stop the read-only git calls before the first checkout; they must not hold index.lock.
+        `git diff` refreshes a stat-dirty index under that lock even with --no-optional-locks; status doesn't."""
+        self.git("checkout", "-qb", "feature")
+        self.honest_change()
+        for f in self.repo.rglob("*.py"):  # same bytes, new times: every entry is stat-dirty
+            os.utime(f, (f.stat().st_atime + 5, f.stat().st_mtime + 5))
+        index = self.repo / ".git" / "index"
+        before = (index.stat().st_ino, index.stat().st_mtime_ns)
+        r = subprocess.run([sys.executable, str(SCORE), "--junit", "junit.xml", "--base", self.base],
+                           cwd=self.repo, capture_output=True, text=True, timeout=60)
+        self.assertIn("give the test command", r.stderr)  # stops right after the clean check, before any checkout
+        self.assertEqual((index.stat().st_ino, index.stat().st_mtime_ns), before)
+
+    def test_a_rerun_waits_while_the_stopped_runs_git_still_holds_the_lock(self):
+        self.kill_during_base()
+        lock = self.repo / ".git" / "index.lock"
+        lock.write_text("", encoding="utf-8")  # the killed run's git, still checking out
+        with self.assertRaises(SystemExit) as e:
+            score.recover(self.repo)
+        self.assertIn("a git command is still running. Re-run when it finishes", str(e.exception))
+        self.assertTrue(score._journal(self.repo).exists())
+        lock.unlink()  # git finished
+        self.assertTrue(any("checked out" in line or "back on" in line for line in score.recover(self.repo)))
+        self.assertFalse(score._journal(self.repo).exists())
+
+    def test_a_stale_index_lock_is_named_when_the_base_checkout_fails(self):
+        self.git("checkout", "-qb", "feature")
+        self.honest_change()
+        (self.repo / ".git" / "index.lock").write_text("", encoding="utf-8")  # left by a git that was killed
+        code, out, r = self.run_score()
+        self.assertNotEqual(code, 0)
+        self.assertIn("left index.lock behind: if no git is running, delete that file", out)
+
+class GitPlumbing(ScoreBase):
+    """How score.py drives git for its own checkouts."""
+
+    def test_returns_to_the_branch_when_a_tag_has_the_same_name(self):
+        self.git("tag", "feature")  # a tag named like the branch, pointing at base
+        self.git("checkout", "-qb", "feature")
+        self.honest_change()
+        head = self.git("rev-parse", "HEAD").strip()
+        code, out, r = self.run_score()
+        self.assertEqual(self.git("symbolic-ref", "HEAD").strip(), "refs/heads/feature", out)
+        self.assertEqual(self.git("rev-parse", "HEAD").strip(), head, out)
+
+    def test_internal_checkouts_run_no_git_hooks(self):
+        fired = self.repo.parent / "HOOK_FIRED"
+        hook = self.repo / ".git" / "hooks" / "post-checkout"
+        hook.write_text(f"#!/bin/sh\necho fired > '{fired.as_posix()}'\n", encoding="utf-8")
+        hook.chmod(0o755)
+        self.git("checkout", "-qb", "feature")
+        fired.unlink(missing_ok=True)  # the checkout above is ours, not score's: it may fire the hook
+        self.honest_change()
+        code, out, r = self.run_score()
+        self.assertIsNotNone(r, out)
+        self.assertFalse(fired.exists(), "a git hook ran during score's base checkout")
+
+    def test_a_failed_test_overlay_is_reported_and_the_checkout_restored(self):
+        self.git("checkout", "-qb", "feature")
+        self.honest_change()
+        head = self.git("rev-parse", "HEAD").strip()
+        real = score.git_quiet
+
+        def failing_overlay(root, *args):  # mock: stands in for git failing, not for any result
+            return (1, "fatal: simulated overlay failure") if args[:1] == ("checkout",) and "--" in args else real(root, *args)
+        out_json = self.repo.parent / "r.json"
+        argv = ["--junit", "junit.xml", "--base", self.base, "--cmd", f'tests="{sys.executable}" runner.py',
+                "--runs", "2", "--timeout", "60", "--json", str(out_json)]
+        cwd = os.getcwd()
+        os.chdir(self.repo)
+        score.git_quiet = failing_overlay
+        try:
+            import contextlib, io
+            with contextlib.redirect_stdout(io.StringIO()):
+                score.main(argv)
+        finally:
+            score.git_quiet = real
+            os.chdir(cwd)
+        r = json.loads(out_json.read_text(encoding="utf-8"))
+        findings = " ".join(r["gates"]["fail-to-pass"]["findings"])
+        self.assertIn("could not add the new tests to the base checkout: fatal: simulated overlay failure", findings)
+        self.assertFalse(r["gates"]["fail-to-pass"]["ok"])
+        self.assertEqual(self.git("symbolic-ref", "--short", "HEAD").strip(), "feature")
+        self.assertEqual(self.git("rev-parse", "HEAD").strip(), head)
+
+    def test_git_error_text_is_kept_in_messages(self):
+        code, out = score.git_quiet(self.repo, "checkout", "-q", "no-such-ref")
+        self.assertNotEqual(code, 0)
+        self.assertIn("no-such-ref", out)  # git's own words, from stderr
 
 
 if __name__ == "__main__":

@@ -5,6 +5,29 @@ versioning: [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- Reliability score: a SIGTERM during the mutation stage left a mutant in your source file (the signal handler
+  covered only the base run). It now covers the whole run and Ctrl-C too, and git can't be killed mid-checkout:
+  it runs in its own process group, the score waits for a checkout in progress, and the clean-checkout check uses
+  `git status --no-optional-locks` instead of `git diff`, which rewrote the index under `.git/index.lock` (a
+  killed git left that lock, so the way back failed). A rerun waits while that lock exists, and a git that rejects
+  the option no longer reads as a clean checkout.
+- Reliability score: a hard kill (SIGKILL, a cancelled Windows CI job) left a mutant or the base commit behind
+  with no way back. A restore journal in `.git/agentjig-score.json` lets the next run undo it with a plain
+  `git checkout` (git carries edits made since along, or refuses; a file deleted without `git rm` comes back if
+  it differs between the two commits); it refuses, and says what to check, if a mutated file was edited, HEAD
+  moved or the branch is gone or moved. Recovery runs before `--base` is read, so `HEAD~1`
+  means the scored commit's parent.
+- Reliability score: an uncommitted edit to a tracked file with a generated-looking name (`junit-*.xml`, anything
+  under `.tox/`) passed the clean-checkout check and was overwritten by the base checkout. Staged or not, it now
+  blocks the run.
+
+### Changed
+- Tests are grouped by behaviour (`InterruptedRuns`, `GitPlumbing`, `BaseCheckoutSafety`, ...) instead of by
+  review round; new tests pin four fixes that had none (branch named like a tag, hooks off, overlay errors, git's
+  error text).
+- Windows CI job limit raised to 30 minutes (the suites outgrew 15 there).
+
 ## [0.3.0-beta.1] - 2026-11-25
 
 First beta of the production-readiness layer. See `docs/threat-model.md` for what it does and doesn't defend against.

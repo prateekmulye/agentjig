@@ -69,14 +69,34 @@ patterns only adds notes for the reviewer.
     the removal;
   - with `--refactor`, nothing checks that a new test exists; pass-to-pass still runs per test.
 
-**Known limits in the 0.3 beta** (why the CI score is advisory until it has run on real repos):
+**Known limits in the 0.3 beta.** The CI score stays advisory until it has run on real external repos; so far it
+has run only on its own test fixtures.
 
 - The base commit runs in the same checkout as HEAD, so installed and ignored dependencies apply to both. A
   dependency that differs between base and HEAD (a lockfile bump) is installed once, for HEAD. Python gets a
   separate bytecode cache per run; other build caches keyed on file times (make, incremental compilers) are shared.
   The score refuses to run if the base commit tracks an ignored file present in the checkout (it would be lost).
-  Git hooks don't run for its internal checkouts. If the process is killed outright (SIGKILL) during the base
-  run, the checkout stays on the base commit: `git checkout -f <your branch>` restores it.
+  Git hooks don't run for its internal checkouts.
+- Interrupted runs. SIGTERM or Ctrl-C (a cancelled job, an agent timeout, sent to the score or its whole process
+  group) restores the checkout on the way out. git runs in its own process group and the score waits for a
+  checkout in progress to finish (up to git's 600 s limit), so git is never killed mid-checkout and no
+  `index.lock` is left behind. The clean-checkout check before it uses `git status --no-optional-locks`, which
+  doesn't rewrite the index (`git diff` does, under that lock; checked on git 2.54). A next run that finds the
+  journal while `index.lock` exists waits for you instead of judging a checkout git is still writing. A second
+  signal while the score is already unwinding acts like a hard kill:
+  a hard kill (SIGKILL, a cancelled Windows job) can't be caught: the mutant or the base checkout stays **until the
+  next score run**, which undoes it first and says so. Before each base checkout and each mutant the score writes
+  how to undo it to `.git/agentjig-score.json`. The way back is a plain `git checkout`, never a forced one, so git
+  carries edits made since along or refuses to switch (a file you deleted without `git rm` comes back at HEAD's
+  version if it differs between the two commits); the score then waits for a clean checkout. It also refuses, and
+  says what to check, if a mutated file was edited, HEAD moved, or the branch is gone or moved. Run it first,
+  before committing, so a HEAD-relative `--base` such as `HEAD~1` is read from the scored commit. The journal
+  survives a killed process, not a power cut (no fsync). One narrow case git itself doesn't protect: a gitignored
+  file that HEAD tracks but base doesn't, recreated by hand after the kill, is overwritten by the way back.
+- Don't edit the checkout while a score run is in progress: the run checks out base and back with `-f`, so an edit
+  made during the run is lost.
+- An edit to a file marked `--assume-unchanged` is invisible to the clean-checkout check, so any score run
+  overwrites it with HEAD's version. Clear the flag (`git update-index --no-assume-unchanged`) before scoring.
 - A base where tests run but none passes makes pass-to-pass compare nothing (a review note). A base where the
   suite can't even write a JUnit report blocks with "no readable JUnit report".
 - Production code in a file named like a test (`experiments/ab_test.py`) is treated as a test file: it gets no
