@@ -143,7 +143,7 @@ class ScoreBase(unittest.TestCase):
     def write(self, rel, text):
         p = self.repo / rel
         p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_text(text)
+        p.write_text(text, encoding="utf-8")  # Python source is UTF-8; the Windows locale default is not
 
     def commit(self, msg):
         self.git("add", "-A")
