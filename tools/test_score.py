@@ -1568,7 +1568,9 @@ class InterruptedRuns(ScoreBase):
 
     def test_recovery_after_a_stop_before_any_change_clears_the_journal_and_says_what_to_check(self):
         import base64
-        score.journal_set(self.repo, "file", {"rel": "calc.py", "original": base64.b64encode(BASE_CODE.encode()).decode(),
+        # the file's real bytes, as score records them (Windows checks it out with CRLF)
+        on_disk = (self.repo / "calc.py").read_bytes()
+        score.journal_set(self.repo, "file", {"rel": "calc.py", "original": base64.b64encode(on_disk).decode(),
                                               "atime": 1000000000, "mtime": 1000000000, "mutant_sha256": "0" * 64})
         score.journal_set(self.repo, "checkout", {"branch": "", "head": self.base, "base": "0" * 40})
         lines = score.recover(self.repo)
