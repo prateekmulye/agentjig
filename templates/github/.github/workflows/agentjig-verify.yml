@@ -1,0 +1,119 @@
+# agentjig: re-check the sealed production evidence for the PR's head commit.
+# The agent seals evidence with `gate.py seal` and pushes it with `git push origin refs/notes/agentjig`.
+# `verify --rerun` takes the required gates from the profile in its own code, recomputes commit, tree, hash chain
+# and file digests, re-runs the deterministic gates and your tests, and never runs a command taken from the seal.
+# Mutation is measured by the reliability score below, not re-run from the seal. This check binds only if PRs can't change this file on their own: GitHub runs a pull_request
+# workflow from the PR, so require code-owner review for .github/workflows/ (see CODEOWNERS) or make it a required
+# workflow from the default branch.
+name: agentjig-verify
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      TESTS_CMD: ""        # required, e.g. "python -m pytest -q" (never read from the repo: that is PR content)
+      PROFILE: ""          # required: cli | service | web-app (what this repo must meet)
+      ALLOW_WAIVED: ""     # e.g. "health" to accept a person's waiver or "not applicable" for that gate
+      JUNIT: ""            # required: JUnit XML your TESTS_CMD writes, e.g. "reports/junit.xml" (pytest --junitxml,
+                           # jest-junit, vitest --reporter=junit, node --test --test-reporter=junit, go-junit-report,
+                           # cargo nextest, Maven surefire); every score check is per test
+      KILL_EXIT_CODES: ""  # exit codes meaning "a test failed" (default 1,101); use "1,2" for `make test`
+      MIN_SCORE: ""        # required: fail the reliability score below this lower bound; "0.5" is a sensible start
+      MAX_MUTANTS: "50"    # each mutant runs your suite once; keep MAX_MUTANTS x suite time inside the job timeout
+      RUNS: "3"            # stability runs of the suite
+      AGENTJIG_SHA: ""     # a reviewed agentjig commit SHA (tags can move)
+      REFACTOR: ""         # set to 1 (in a reviewed workflow change) to skip fail-to-pass for a pure refactor
+      ENFORCE: ""          # 0.3 beta: the score is advisory (a warning, never a failed check). Set to 1 to fail the
+                           # job on BLOCKED or BELOW_THRESHOLD once it has run cleanly on your repo for a while
+      ALLOW_TAMPER: ""     # set to 1 (in a reviewed workflow change) to accept the no-tampering findings;
+                           # pass-to-pass still runs, so a removed test that passed on base still blocks
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Fetch agentjig seals (git notes), from forks too
+        env:
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.clone_url }}
+        run: git fetch --no-tags "$HEAD_REPO" "+refs/notes/agentjig:refs/notes/agentjig" || echo "No agentjig seals on this PR."
+
+      # - name: Install dependencies
+      #   run: <your setup, e.g. pip install -r requirements.txt or npm ci>
+
+      # Each step takes a fresh copy of agentjig at the pinned commit just before it runs, because the PR's tests
+      # run on this machine and could otherwise rewrite the checker between steps.
+      - name: Verify sealed evidence
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          test -n "$AGENTJIG_SHA" || { echo "Set AGENTJIG_SHA to a reviewed agentjig commit"; exit 1; }
+          test -n "$TESTS_CMD" || { echo "Set TESTS_CMD in this workflow"; exit 1; }
+          test -n "$PROFILE" || { echo "Set PROFILE in this workflow"; exit 1; }
+          if ! git notes --ref=refs/notes/agentjig show "$HEAD_SHA" >/dev/null 2>&1; then
+            echo "::notice::No agentjig seal on this commit (e.g. a human or bot PR); the reliability score still runs."
+            exit 0
+          fi
+          aj="$(mktemp -d)/agentjig"
+          git clone --quiet https://github.com/prateekmulye/agentjig "$aj"
+          git -C "$aj" checkout --quiet "$AGENTJIG_SHA"
+          test "$(git -C "$aj" rev-parse HEAD)" = "$AGENTJIG_SHA" || { echo "agentjig checkout mismatch"; exit 1; }
+          args=(verify "$HEAD_SHA" --rerun --profile "$PROFILE" --cmd "tests=$TESTS_CMD")
+          [ -n "$ALLOW_WAIVED" ] && args+=(--allow-waived "$ALLOW_WAIVED")
+          [ -n "$JUNIT" ] && args+=(--junit "$JUNIT")
+          python3 "$aj/plugins/agentjig/skills/production-gates/scripts/gate.py" "${args[@]}"
+
+      # Deterministic reliability score, computed here from the code (never from the agent): fail-to-pass,
+      # pass-to-pass per test (catches removed, skipped or deselected tests), tampering, pseudo-tested functions,
+      # stability, and tool-chosen mutants on changed lines, with unmeasured lines counted against the score.
+      - name: Reliability score
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          test -n "$MIN_SCORE" || { echo "Set MIN_SCORE in this workflow"; exit 1; }
+          test -n "$JUNIT" || { echo "Set JUNIT to the JUnit XML report your TESTS_CMD writes"; exit 1; }
+          git reset --hard --quiet HEAD && git clean -fdq   # undo anything the previous step's test runs left
+          base="$(git merge-base "$BASE_SHA" HEAD)"
+          aj="$(mktemp -d)/agentjig"
+          git clone --quiet https://github.com/prateekmulye/agentjig "$aj"
+          git -C "$aj" checkout --quiet "$AGENTJIG_SHA"
+          test "$(git -C "$aj" rev-parse HEAD)" = "$AGENTJIG_SHA" || { echo "agentjig checkout mismatch"; exit 1; }
+          args=(--base "$base" --cmd "tests=$TESTS_CMD" --junit "$JUNIT" --min "$MIN_SCORE" --max-mutants "$MAX_MUTANTS"
+                --runs "$RUNS")
+          [ -n "$REFACTOR" ] && args+=(--refactor)
+          [ -n "$ALLOW_TAMPER" ] && args+=(--allow-tamper)
+          [ -n "$KILL_EXIT_CODES" ] && args+=(--kill-exit-codes "$KILL_EXIT_CODES")
+          set +e
+          python3 "$aj/plugins/agentjig/skills/production-gates/scripts/score.py" "${args[@]}" \
+            --json "$RUNNER_TEMP/score.json" | tee "$RUNNER_TEMP/score.txt"
+          rc=${PIPESTATUS[0]}
+          { echo '```'; cat "$RUNNER_TEMP/score.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          # Review items and "can't score" reasons become annotations, so a green check still shows them.
+          python3 - "$RUNNER_TEMP/score.json" <<'PY'
+          import json, sys
+          try:
+              r = json.load(open(sys.argv[1]))
+          except (OSError, ValueError):
+              sys.exit(0)
+          esc = lambda t: t.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+          for item in r.get("review", []):
+              print("::warning title=agentjig review::" + esc(item))
+          if r.get("verdict") == "INSUFFICIENT_EVIDENCE":
+              why = ("no mutation tool for: " + ", ".join(r["unmeasurable"][:5]) if r.get("unmeasurable")
+                     else "too few changed lines to measure (small change)")
+              print("::warning title=agentjig score::" + esc(why))
+          PY
+          if [ "$rc" -eq 3 ]; then exit 0; fi
+          if [ "$rc" -ne 0 ] && [ "$ENFORCE" != "1" ]; then
+            echo "::warning title=agentjig score::score exited $rc (advisory in the 0.3 beta; set ENFORCE=1 to fail the job)"
+            exit 0
+          fi
+          exit "$rc"

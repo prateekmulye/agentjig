@@ -30,10 +30,10 @@ FORBIDDEN_DIRS = {"hooks"}
 FORBIDDEN_PLUGIN_KEYS = {"apps", "mcpServers", "mcp_servers", "lspServers", "monitors"}
 # Hooks may live ONLY here, and each may only run the one script named (via Node, which reads the
 # plugin root from the environment, so the same string works under bash, PowerShell and cmd in Claude Code and Codex).
-HOOK_FILES = {"plugins/agentjig/hooks/hooks.json": {"SessionStart": "hooks/session-start.js"},
+HOOK_FILES = {"plugins/agentjig/hooks/hooks.json": {"SessionStart": "hooks/session-start.js", "Stop": "hooks/stop-gate.js"},
               "plugins/agentjig-guard/hooks/hooks.json": {ev: "scripts/run-guard.js" for ev in
                                                           ("SessionStart", "UserPromptSubmit", "PreToolUse")}}
-HOOK_SCRIPTS = {"plugins/agentjig/hooks/session-start.js"}
+HOOK_SCRIPTS = {"plugins/agentjig/hooks/session-start.js", "plugins/agentjig/hooks/stop-gate.js"}
 GUARD_FILES = {".claude-plugin", ".codex-plugin", "hooks", "scripts", "codex-hooks.template.json",
                "agentjig_guard.allow.example.json"}
 GUARD_SCRIPTS = {"agentjig_guard.py", "run-guard.js"}

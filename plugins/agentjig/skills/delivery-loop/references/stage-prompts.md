@@ -5,7 +5,7 @@ should read instead of saying "look at the repo".
 
 ## 0 · Intake
 ```
-$delivery-loop Stage 0 for "<feature>". From the notes below write docs/delivery/<feature>/brief.md
+$delivery-loop Stage 0 for "<feature>". From the notes below write .agentjig/features/<feature>/brief.md
 (problem in the user's words, users, value, success metric with how we'll measure the baseline,
 constraints, out of scope). Ask me up to 5 questions that block the gate. No design, no code.
 <notes>
@@ -15,14 +15,14 @@ constraints, out of scope). Ask me up to 5 questions that block the gate. No des
 ```
 $knowledge-intake Run intake on knowledge/sources into knowledge/extract, then distill only the
 sources relevant to "<feature>" into knowledge/notes with citations. Write
-docs/delivery/<feature>/research.md: what we know (cited), external facts (URL + date, or
+.agentjig/features/<feature>/research.md: what we know (cited), external facts (URL + date, or
 [UNVERIFIED]), and open questions with a proposed owner each.
 ```
 
 ## 2 · Requirements
 ```
-Spawn requirements_analyst. Inputs: docs/delivery/<feature>/brief.md, research.md, knowledge/rules.md.
-Output: docs/delivery/<feature>/requirements.md with REQ ids, user stories, Given/When/Then
+Spawn requirements_analyst. Inputs: .agentjig/features/<feature>/brief.md, research.md, knowledge/rules.md.
+Output: .agentjig/features/<feature>/requirements.md with REQ ids, user stories, Given/When/Then
 acceptance criteria, and NFRs. Every REQ cites its source. Flag any REQ with no source as
 "assumption: needs confirmation".
 ```
@@ -30,15 +30,15 @@ acceptance criteria, and NFRs. Every REQ cites its source. Flag any REQ with no 
 ## 3 · Design
 ```
 Spawn architect. Inputs: requirements.md and AGENTS.md constraints. Output:
-docs/delivery/<feature>/design.md (Mermaid context diagram, data model, ports/adapters,
+.agentjig/features/<feature>/design.md (Mermaid context diagram, data model, ports/adapters,
 threat model STRIDE-lite, test strategy, rollout + rollback) and ADRs for irreversible choices.
 Include a REQ→design-element table. Apply ponytail: the smallest design that meets the production DoD.
 ```
 
 ## 4 · Review (run in parallel, each in its own context)
 ```
-Spawn verifier, compliance_reviewer and ux_reviewer (and scheduler_advocate for scheduling features) on docs/delivery/<feature>/design.md and
-requirements.md. Each writes its findings to docs/delivery/<feature>/review.md under its own
+Spawn verifier, compliance_reviewer and ux_reviewer (plus any project-specific reviewers) on .agentjig/features/<feature>/design.md and
+requirements.md. Each writes its findings to .agentjig/features/<feature>/review.md under its own
 heading, with severity BLOCKER/MAJOR/MINOR. Do not fix anything.
 ```
 
@@ -58,7 +58,7 @@ on `git diff main...HEAD` against the acceptance criteria. Open the PR using the
 
 ## 7 · Test
 ```
-Spawn test_engineer for <feature>. Produce docs/delivery/<feature>/test-report.md: results by
+Spawn test_engineer for <feature>. Produce .agentjig/features/<feature>/test-report.md: results by
 level (unit/integration/contract/e2e), negative paths, a mutation spot-check on the 3 key guards,
 a performance smoke against the budget, an a11y check, and the REQ→test→result table.
 List the gaps honestly.
@@ -74,12 +74,12 @@ publish, or deploy. Give me the exact commands to run myself.
 ## 9 · Learn
 ```
 $delivery-evidence Compare <metric> after release to the baseline in brief.md (state n and period).
-Append to impact-log.md, write a 3-keep / 3-change retro in docs/delivery/<feature>/retro.md, and
+Append to impact-log.md, write a 3-keep / 3-change retro in .agentjig/features/<feature>/retro.md, and
 draft the next loop's brief.
 ```
 
 ## "Where are we?"
 ```
-$delivery-loop Read docs/delivery/STATUS.md and each feature's latest artifact. Give me: stage,
+$delivery-loop Read .agentjig/STATUS.md and each feature's latest artifact. Give me: stage,
 next gate, blockers, and what I should do today. Max 10 lines.
 ```

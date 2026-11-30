@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/banner.svg" alt="agentjig: the jig for AI coding agents. Production-grade delivery for locked-down, regulated teams." width="100%">
+  <img src="docs/assets/banner.svg" alt="agentjig: the jig for AI coding agents. Evidence, not promises, before done." width="100%">
 </p>
 
 <p align="center">
@@ -7,218 +7,260 @@
   <a href="https://github.com/prateekmulye/agentjig/actions/workflows/codeql.yml"><img alt="CodeQL" src="https://github.com/prateekmulye/agentjig/actions/workflows/codeql.yml/badge.svg"></a>
   <a href="https://scorecard.dev/viewer/?uri=github.com/prateekmulye/agentjig"><img alt="OpenSSF Scorecard" src="https://api.scorecard.dev/projects/github.com/prateekmulye/agentjig/badge"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-2da44e?style=flat-square"></a>
-  <a href="CHANGELOG.md"><img alt="version" src="https://img.shields.io/badge/version-0.2.0-0969da?style=flat-square"></a>
+  <a href="CHANGELOG.md"><img alt="version" src="https://img.shields.io/badge/version-0.3.0--beta.1-0969da?style=flat-square"></a>
   <br>
-  <img alt="Agent skills" src="https://img.shields.io/badge/agent%20skills-14%20%C2%B7%203%20packs-1f2328?style=flat-square">
+  <img alt="Claude Code + Codex" src="https://img.shields.io/badge/Claude%20Code%20%2B%20Codex-same%20plugin-1f2328?style=flat-square">
   <img alt="Python" src="https://img.shields.io/badge/Python-3.11%2B%20stdlib%20only-3776ab?style=flat-square&logo=python&logoColor=white">
-  <img alt="MCP servers" src="https://img.shields.io/badge/MCP%20servers-none-2da44e?style=flat-square">
   <img alt="Network" src="https://img.shields.io/badge/network%20calls-none-2da44e?style=flat-square">
   <img alt="Actions" src="https://img.shields.io/badge/actions-SHA--pinned-2da44e?style=flat-square&logo=githubactions&logoColor=white">
-  <a href="CONTRIBUTING.md"><img alt="PRs welcome" src="https://img.shields.io/badge/PRs-welcome-8250df?style=flat-square"></a>
   <a href="https://ko-fi.com/U0M42B9H2A"><img alt="Support on Ko-fi" src="https://img.shields.io/badge/Ko--fi-support-3e8094?style=flat-square&logo=kofi&logoColor=white"></a>
-</p>
-
-<p align="center">
-  <a href="#-quick-start"><b>Quick start</b></a> ·
-  <a href="#-the-loop"><b>The loop</b></a> ·
-  <a href="#-packs"><b>Packs</b></a> ·
-  <a href="#-the-guard"><b>The guard</b></a> ·
-  <a href="#-documentation"><b>Docs</b></a> ·
-  <a href="CONTRIBUTING.md"><b>Contribute</b></a>
 </p>
 
 ---
 
-In a factory, a **jig** holds the work and guides the tool, so every part comes out right no matter
-who runs the machine. **agentjig** does that for AI coding agents. It gives [OpenAI Codex](https://developers.openai.com/codex)
-a gated delivery loop, specialist reviewer agents, offline knowledge intake from your own files, and a
-stop-the-line guard. The result is production software, not fast prototypes, in places where mistakes
-are expensive: regulated industries, locked-down enterprise laptops, no-cloud environments.
+AI coding agents are good at code that is *almost* right. 66% of developers cite AI answers that are "almost right,
+but not quite" as a frustration ([Stack Overflow 2025](https://survey.stackoverflow.co/2025/ai)), and 29.6% of
+SWE-bench patches that pass the tests behave differently from the reference fix
+([arXiv:2503.15223](https://arxiv.org/abs/2503.15223)).
+[Superpowers](https://github.com/obra/superpowers) gives agents a real process. [Ponytail](https://github.com/DietrichGebert/ponytail)
+keeps their code small. Neither checks whether the result is ready to run in production. Neither stops an agent
+from calling a prototype "done".
 
-> [!NOTE]
-> Markdown, agent definitions and small stdlib-only tools you can read end to end. **No company data,
-> no MCP servers, no network calls, no telemetry.** IT reviewers: start with [SECURITY.md](SECURITY.md).
-
-## ✨ Why
-
-| AI coding without a jig | With agentjig |
-|---|---|
-| Fast **prototypes** that look done | A 10-stage loop with **exit gates** and a production Definition of Done |
-| The model grades its own work | **Separate-context reviewers**: verifier, compliance, UX, test, plus domain specialists |
-| Requirements live in meetings, spreadsheets and heads | **Offline intake** of docs, transcripts and workbooks into a cited, pseudonymized knowledge base |
-| "It's on npm, ship it" | **Allowlisted, pinned, hash-locked, 14-day cooled-off** open source |
-| An agent can push, download, or switch off controls | **The guard** blocks it, logs it, and fails closed |
-| "AI will replace the expert" | **Human-in-control by design.** AI proposes, people decide |
-
-**Built for:** engineers in pharma, med-device, food, aerospace, finance and government. Any team
-on managed Windows laptops with Microsoft 365 and no approved cloud, and anyone who wants AI speed
-without AI slop.
-
-## 🚀 Quick start
-
-<p align="center"><img src="docs/assets/install-flow.svg" alt="Install in four steps: get it, verify, install, trust and start" width="100%"></p>
-
-```powershell
-git clone https://github.com/prateekmulye/agentjig.git
-cd agentjig
-
-python tools\check_kit.py ; python tools\test_guard.py ; python tools\test_intake.py ; python tools\test_hw_probe.py   # verify
-.\tools\install.ps1 -WhatIf -Guard                                                     # preview every change
-.\tools\install.ps1 -Guard                                                             # skills + agents + guard
-```
-
-Then in Codex: open `/hooks` (CLI) or **Settings → Hooks** (app), review and **trust** the agentjig
-hooks, edit `%USERPROFILE%\.codex\hooks\agentjig_guard.allow.json`, and
-[prove the guard runs](docs/getting-started/github-org-setup.md#4-install-the-guard-and-prove-it-runs).
-Then start:
+**agentjig adds that layer.** Before an agent can call a feature done, it has to produce evidence: what the
+commands returned, recorded against the exact files each check read. agentjig re-checks that evidence itself and
+ignores the agent's summary. The finished evidence is sealed onto the commit as a git note, so it travels with your
+branch and CI can re-check it.
 
 ```text
-$delivery-loop Start feature "scheduling rules catalog"
+ you ──► Superpowers (process) ──► Ponytail (least code) ──► agentjig (evidence) ──► a person ships
+                                                               │
+              Stop hook: "feature 'checkout' is not production-ready yet (3 gates open):
+                - mutation: NOT-CHECKED   - traceability: REQ-4 has no test   - tests: STALE"
 ```
 
-### Works with
+## ⚡ Quick start
 
-Skills use the open **Agent Skills** format (`SKILL.md`), so one copy serves many agents:
+Same plugin, same hooks, in both tools. Superpowers and Ponytail install alongside it.
 
-| Agent | Skills | Agents (subagents) | Guard hook | How |
-|---|---|---|---|---|
-| **OpenAI Codex** (CLI, IDE, app) | ✅ | ✅ 13 | ✅ opt-in | `install.ps1 -Guard` (Windows) or `install_skills.py --agent codex`; or the plugin marketplace |
-| **Claude Code** | ✅¹ | – (planned) | – (planned) | `/plugin marketplace add prateekmulye/agentjig` (validated with `claude plugin validate`), or `install_skills.py --agent claude` |
-| **GitHub Copilot** (agent skills) | ✅¹ | – | – | `install_skills.py --agent copilot --project <repo>` → `.github/skills/` |
-| **Any other Agent-Skills tool** | ✅ | – | – | `install_skills.py --dest <that tool's skills folder>` |
-| **AGENTS.md-aware tools** | via `templates/AGENTS.project.md` | – | – | Copy it into your project as `AGENTS.md` |
-
-¹ The plugin marketplace is validated with `claude plugin validate`. The `install_skills.py` folder presets follow each
-vendor's docs at the time of writing; confirm them in your tool's current docs ([sources](docs/sources.md)).
-`install_skills.py` is stdlib Python, so it runs on Windows, macOS and Linux.
-
-<details>
-<summary><b>Other routes: plugin marketplace, a single pack, company mirror</b></summary>
-
-- **Plugin marketplace (skills only):** `codex plugin marketplace add prateekmulye/agentjig`, then `/plugins` → install `agentjig` and any packs. Agents and the guard still come from `install.ps1`.
-- **Only some packs:** `.\tools\install.ps1 -Packs agentjig,agentjig-manufacturing`
-- **Locked-down company:** mirror the repo into your company's GitHub org first, and send IT the [request pack](docs/getting-started/it-requests.md). See the [org setup guide](docs/getting-started/github-org-setup.md).
-- **Copied a zip?** Inspect `install.ps1`, then `Unblock-File .\tools\install.ps1`. Don't bypass a policy IT set.
-
-</details>
-
-## 🔁 The loop
-
-<p align="center"><img src="docs/assets/delivery-loop.svg" alt="The production delivery loop: ten stages with gates" width="100%"></p>
-
-Each feature leaves one artifact per stage in `docs/delivery/<feature>/`, and `STATUS.md` shows where
-everything stands. Reviews run in **separate contexts**, so no agent approves its own work.
-Copy-ready prompts: [`stage-prompts.md`](plugins/agentjig/skills/delivery-loop/references/stage-prompts.md).
-It works alongside process skills such as Superpowers, and minimalism skills such as Ponytail.
-
-## 🧩 Packs
-
-| Pack | Skills | For |
-|---|---|---|
-| **`agentjig`** (core) | `delivery-loop` · `build-verify` · `knowledge-intake` · `local-models` · `enterprise-guardrails` · `oss-supply-chain` · `regulated-software` · `delivery-evidence` | Any team that ships under audit, policy or high stakes |
-| **`agentjig-microsoft365`** | `m365-integration` · `local-stack` | M365-first companies with no cloud hosting: SharePoint/Power Platform patterns, a no-admin OneDrive-sync bridge, local Docker stacks on Windows |
-| **`agentjig-manufacturing`** | `scheduling-optimization` · `excel-vba-teardown` · `vision-ai-local` · `shopfloor-ux` | Plants: human-in-control CP-SAT scheduling with workforce data, recovering rules from planners' workbooks, on-prem vision AI with evaluation gates, floor UX |
-
-<details>
-<summary><b>13 agents</b>: each with one lane, a defined output, and what it must <i>not</i> do</summary>
-
-| Group | Agents |
-|---|---|
-| Delivery | `requirements_analyst` · `architect` · `test_engineer` · `release_manager` |
-| Independent review | `verifier` · `compliance_reviewer` · `ux_reviewer` |
-| Manufacturing scheduling | `rules_analyst` · `data_integrator` · `scheduling_modeler` · `schedule_validator` · `ml_evaluator` · `scheduler_advocate` |
-
-`schedule_validator` never reads the model code. `ml_evaluator` approves a model only if it beats a simple rule.
-`scheduler_advocate` reviews every feature from the human scheduler's seat.
-
-</details>
-
-## 🧠 Local models, sized to your laptop
-
+**Claude Code**
 ```bash
-python tools/hw_probe.py      # also runs at the end of install: CPU / RAM / GPU / VRAM → what fits, which runtime, best pick per role
+claude plugin marketplace add anthropics/claude-plugins-official && claude plugin marketplace add DietrichGebert/ponytail && claude plugin marketplace add prateekmulye/agentjig && claude plugin install agentjig@agentjig
 ```
+The `agentjig` plugin declares Superpowers and Ponytail as dependencies, so Claude Code installs both.
 
-A curated, sourced catalog (`tools/model_catalog.json`, ~45 open-weight models) spans **System-One decision models**
-(Laya, Jev-style, Strands Decider), tiny-to-32B LLMs (Qwen3.5/3.6, Gemma 4, Granite 4.1, Ministral 3, Phi-4, gpt-oss),
-coding, reasoning, embedding, vision and Whisper speech. The probe picks **vLLM** only where it really works
-(Linux/WSL2 + GPU), otherwise **Ollama**, **MLX** or **llama.cpp**, and prints how to wire a local model into
-**GitHub Copilot Chat**. It downloads nothing. See the `local-models` skill.
+**OpenAI Codex** (CLI, IDE extension and app share `~/.codex`)
+```bash
+codex plugin marketplace add obra/superpowers && codex plugin marketplace add DietrichGebert/ponytail && codex plugin marketplace add prateekmulye/agentjig && codex plugin add superpowers@superpowers-dev && codex plugin add ponytail@ponytail && codex plugin add agentjig@agentjig
+```
+Then open Codex and run `/hooks` once to review and trust the hooks. Codex skips untrusted hooks.
 
-## 🛑 The guard
+Optional guard (blocks risky actions, see below): add `agentjig-guard@agentjig` the same way.
 
-An opt-in Codex hook, one readable Python file, that **stops the line** on the mistakes an AI agent
-plausibly makes:
+**Requirements:** Node (runs the hooks) and Python 3.11+ (stdlib only).
 
-| Blocks | Still allows |
-|---|---|
-| TLS bypass, `curl … \| sh`, Defender/firewall/execution-policy weakening | `uv run pytest`, `npm test`, `curl --version`, `grep "verify=False"` |
-| Pushes/downloads outside your allowlist (push defaults, `cd`, `--repo`, URL rewrites resolved); wrapped or `GIT_*`-steered git refused | Plain `git push` to **your org** |
-| Unapproved packages (pip, uv, npm/npx, yarn, pnpm, bun, winget) | Lockfile installs, locally installed bins |
-| Secrets, raw data, media or model files in what will **actually** be committed | Synthetic fixtures under `tests/fixtures/` |
-| Root/home deletes, `git clean -x`, risky `git config` | `rm -rf node_modules` |
-| Changes to the guard, hooks, Codex config or `CODEX_HOME` | Reading them |
-
-Every decision is audited locally, with secrets redacted. It fails **closed**, and repositories can't widen its policy.
-It is **a guardrail, not an enforcement boundary**: it reads command text. Details and limits are in [SECURITY.md](SECURITY.md).
-
-## 🏗 Example architecture (Microsoft 365 + local compute)
-
-<p align="center"><img src="docs/assets/architecture.svg" alt="Capture/UI, SharePoint system of record, local compute node, people loop; plus the build-time guard" width="100%"></p>
-
-SharePoint is the system of record. Local compute sits behind ports and adapters, so moving to the
-cloud later is an adapter swap. The runtime never calls an LLM API.
-Read the [architecture](docs/architecture/m365-local-compute.md) and two worked examples:
-the [Gemba walk platform](docs/examples/manufacturing/gemba-platform.md) and the
-[scheduling assistant](docs/examples/manufacturing/scheduling-assistant.md).
-
-## 📚 Documentation
-
-| Getting started | Architecture & examples | Reference |
-|---|---|---|
-| [Windows setup](docs/getting-started/windows-setup.md) | [M365 + local compute](docs/architecture/m365-local-compute.md) | [SECURITY](SECURITY.md) |
-| [IT request pack](docs/getting-started/it-requests.md) | [Gemba platform](docs/examples/manufacturing/gemba-platform.md) | [Verified sources](docs/sources.md) |
-| [GitHub org setup](docs/getting-started/github-org-setup.md) | [Scheduling assistant](docs/examples/manufacturing/scheduling-assistant.md) | [CHANGELOG](CHANGELOG.md) |
-
-## 🗂 Repository layout
+## ▶️ One command
 
 ```text
-agentjig/
-├─ plugins/                agentjig (core) · agentjig-microsoft365 · agentjig-manufacturing
-├─ agents/                 core/ · manufacturing/      (13 Codex subagents)
-├─ guard/                  agentjig_guard.py + hook template + allowlist example
-├─ templates/              project AGENTS.md, ADR, github/.github (CI, Dependabot, CodeQL, forms)
-├─ docs/                   getting-started/ · architecture/ · examples/ · assets/ · sources.md
-├─ tools/                  install.ps1 · install_skills.py · hw_probe.py + model_catalog.json · check_kit.py · tests
-└─ .github/                CI (Windows + Linux + end-to-end), CodeQL, Scorecard, release, rulesets
+/agentjig:jig add CSV export to the reports page            (Claude Code)
+$jig docs/spec-billing.md                                   (Codex)
 ```
 
-## 📈 Status
+Give it an idea, a spec, a ticket or a folder of notes. It works like a small senior team: it understands the
+request, writes the brief, plans, designs, builds test-first, proves the result with gates, gets an independent
+review, and seals the evidence. It stops only at three points that are yours: **approve the brief**, **approve an
+irreversible design choice** (skipped when there isn't one), and **ship**.
 
-**v0.2.0, early.** CI covers lint, its seeded-defect self-test (39 cases), ~200 guard command cases,
-~60 extractor assertions,
-and a Windows end-to-end test of the installed hook through PowerShell and cmd. Not yet proven: Codex
-actually loading the plugins, agents and hooks on a real managed laptop. That's the first thing to
-check, and [here's how](docs/getting-started/github-org-setup.md#4-install-the-guard-and-prove-it-runs).
-Reports and PRs are welcome: [CONTRIBUTING.md](CONTRIBUTING.md).
+## 🔁 How a feature goes
+
+| Step | What happens | Who |
+|---|---|---|
+| Start | `gate.py init "checkout" --profile service` picks the required gates | agent |
+| Plan | Superpowers brainstorm and plan; requirements as `REQ-1…` in `.agentjig/features/checkout/` | agent + you |
+| Build | TDD (Superpowers), least code (Ponytail), each REQ named in a test | agent |
+| Prove | `gate.py mutants` picks changed lines to break; `gate.py mutate` checks a test fails for each; `gate.py run` records every gate | agent |
+| Review | a separate-context `verifier` writes `review.md` ending in `VERDICT: PASS/FAIL` | another agent |
+| Finish | the Stop hook blocks until every gate passes or **you** waive one; commit, `gate.py seal`, push `refs/notes/agentjig` | agent + you |
+| Check | CI runs `gate.py verify <sha> --rerun` with the test command and profile set in the [workflow](templates/github/.github/workflows/agentjig-verify.yml); `gate.py report` goes in the PR | CI + reviewer |
+
+Working state lives in a hidden `.agentjig/` folder that agentjig adds to `.gitignore` (creating `.gitignore` in a
+git repo that has none). The evidence itself is sealed to the commit as an
+[in-toto Statement](https://github.com/in-toto/attestation) in `refs/notes/agentjig`, hash-chained to the previous
+seal. It never shows up in your diff, and CI fetches it with one `git fetch`.
+
+## 🚦 Gates
+
+| Gate | `cli` | `service`, `web-app` | Passes when |
+|---|:-:|:-:|---|
+| tests | ✓ | ✓ | the test command exits 0 (on every run, if you ask for reruns) |
+| mutation | ✓ | ✓ | every recorded mutant (one broken line each) makes the passing suite fail |
+| secrets | ✓ | ✓ | no known secret shapes (keys, tokens, private-key headers) in any text file git doesn't ignore |
+| supply-chain | ✓ | ✓ | every manifest has a non-empty lockfile; `requirements.txt` uses `==` (git deps pin a commit); no `*`/`latest` npm ranges |
+| traceability | ✓ | ✓ | every `REQ-n` is named in a test |
+| review | ✓ | ✓ | enough separate-context reviews, and the worst one says PASS |
+| docs · health · runbook · threat-model | | ✓ | README covers setup, use and config; a health endpoint exists; the runbook covers deploy, monitor and rollback; the threat model is an STPA `threat.json` whose every hazard is mitigated by a tested REQ (or, weaker, a markdown file naming assets, threats and mitigations) |
+| lint · typecheck · audit | if set | if set | that command exits 0 |
+
+Each result is **PASS**, **FAIL**, **STALE** (a file changed after it passed), **NOT-CHECKED** or **WAIVED**.
+Waiving a gate (it expires), pausing the check and changing the profile are people's decisions. Locally that's a
+speed bump: those commands need an interactive terminal and the guard blocks agents from calling them, but an agent
+that fakes a terminal can get past it. The binding control is CI: `verify` rejects every waiver unless the
+workflow lists that gate in `--allow-waived`. That binds only if a PR can't rewrite the workflow on its own: GitHub
+runs a `pull_request` workflow from the PR itself, so protect `.github/workflows/` with CODEOWNERS and required
+code-owner review (the template does), or use a required workflow from your default branch.
+Details: [production-gates skill](plugins/agentjig/skills/production-gates/SKILL.md).
+
+## 📏 Reliability score: measured, not claimed
+
+AI agents are known to make tests pass instead of making code work:
+- In ImpossibleBench, GPT-5 cheated in 76% of one task set, and most of the Claude models' cheating (over 79%)
+  was editing test cases ([arXiv:2510.20270](https://arxiv.org/abs/2510.20270)).
+- METR saw o3 reward-hack in 30% of RE-Bench runs ([METR, 2025](https://metr.org/blog/2025-06-05-recent-reward-hacking)).
+
+So CI computes a score from the code itself, never from what the agent says. It runs on a clean checkout, with a
+pinned copy of agentjig, against the merge base. **In the 0.3 beta the CI score is advisory**: it reports and
+annotates but doesn't fail the job unless you set `ENFORCE=1`. Known limits:
+[threat model](docs/threat-model.md#what-ci-catches-and-what-still-needs-a-person).
+
+**1. Hard gates.** Any failure means BLOCKED, with no score:
+
+| Gate | It catches | Basis |
+|---|---|---|
+| Fail-to-pass | a code change with no new test that fails on the old code and passes on the new | SWE-bench task validation ([ICLR 2024](https://arxiv.org/abs/2310.06770)) |
+| Pass-to-pass | per test (JUnit report required): any test that passed on base and doesn't pass on HEAD, however it was removed, skipped or deselected (in a tests-only change, a review note instead) | SWE-bench |
+| No tampering | test definitions removed alongside a code, config or data change; edits to a file named in the test command; "am I under test?" checks in production code | ImpossibleBench: most Claude-model cheating edited tests |
+| Not pseudo-tested | a changed Python function whose body can be emptied while every test still passes | Pseudo-tested methods: 9% of 28,808 methods across 21 projects ([EMSE 2019](https://arxiv.org/abs/1807.05030)) |
+| Stable | tests that pass only some of the time | TestGen-LLM's five-run rule ([FSE 2024](https://arxiv.org/abs/2402.09171)) |
+
+Edited, renamed or newly skipped tests, config lines that look like test selection, tests that read files, new
+fixtures, dependency bumps, `__eq__` overrides and exit calls don't block on their own. They're listed "for the reviewer", because honest work does those too.
+
+**2. The score.** The tool, not the agent, breaks each changed line once and counts how many breaks the tests
+catch. It flips an operator, negates a condition, replaces a returned value or deletes a statement, in the spirit of
+[Google's mutation testing](https://arxiv.org/abs/2102.11378), with mutants spread across files. In Just et al.,
+73% of 357 real faults were coupled to mutants ([FSE 2014](https://homes.cs.washington.edu/~mernst/pubs/mutation-effectiveness-fse2014.pdf)).
+Changed lines the tool *can't* break count as not demonstrated (no operator, duplicated, deleted, or no verdict),
+so hiding logic from it lowers the score. Coverage isn't used: it correlates only weakly with how well tests find
+faults ([ICSE 2014](https://cs.ubc.ca/~rtholmes/papers/icse_2014_inozemtseva.pdf)).
+
+Real output on the scorer's own test fixture (`tools/test_score.py`, "honest change"), abridged:
+
+```text
+agentjig reliability score: PASS  (score 0.860)
+  PASS no-tampering · PASS stable · PASS fail-to-pass · PASS pass-to-pass · PASS not-pseudo-tested
+We broke the changed code 20 ways (tool-chosen, one per changed line); the tests caught 20.
+0 changed line(s) couldn't be measured and count as not demonstrated.
+  Lower bound 0.860 on 20/20 (one-sided Clopper-Pearson, 95%, treating the mutants as a sample).
+```
+
+- The score is a one-sided Clopper–Pearson 95% lower bound, so catching 20 of 20 still gives 0.86, not 1.0.
+- With held-out tests, the score is the *lower* of the two bounds, never an average
+  ([EU JRC](https://knowledge-for-policy.ec.europa.eu/composite-indicators/10-step-guide/step-7-aggregating-indicators_en)).
+- Fewer than 10 measured lines gives INSUFFICIENT_EVIDENCE (a CI warning, not a failure).
+- **CI time:** the suite runs about `RUNS + 3 + changed functions + MAX_MUTANTS` times (default up to ~80), so
+  it fits fast unit suites. Tune `MAX_MUTANTS` to your suite's speed. Docstrings and string-only lines are never mutated.
+- With no threshold set, the result is MEASURED, never PASS.
+
+**What it is not.**
+- It isn't a probability that the code is correct. A NASA review found such numbers "can deliver implausible
+  results" ([Graydon & Holloway, 2016](https://ntrs.nasa.gov/citations/20160006526)).
+- It catches careless and shortcut-taking agents. It doesn't stop a determined one that controls both code and
+  tests: code that special-cases particular inputs, tests that assert the wrong behaviour, and wrong requirements
+  still need a person.
+- The [threat model](docs/threat-model.md) says exactly which layer binds and which is only feedback.
+
+## 🧱 Why it's built this way
+
+Every mechanism adapts published work. Each claim below states what the cited research found, not a measurement of
+agentjig. Full mapping: [design note](docs/design/production-loop.md). Claim support, licences and patents:
+[research and licensing](docs/research-and-licensing.md).
+
+| Mechanism | Adapted from |
+|---|---|
+| Each gate removes one named doubt; the case closes when none is active | Eliminative argumentation (SEI 2012/2015); Assurance 2.0 defeaters (Bloomfield, Netkachova & Rushby 2024) |
+| The agent brings evidence and the host re-checks it cheaply | Proof-carrying code (Necula, POPL 1997) |
+| Evidence is valid only while the files it read are unchanged (STALE) | Verifying traces ("Build systems à la carte", ICFP 2018); Ekstazi (ISSTA 2015); Bazel action keys |
+| Mutants on changed, non-trivial lines; every survivor needs a test | Google, "Practical Mutation Testing at Scale" (2021); Meta ACH (2025); Just et al. (FSE 2014) |
+| A suite must pass before mutating; tests must pass on every rerun | Meta TestGen-LLM (FSE 2024); Assured LLM-based SE (2024) |
+| Review comes from a separate context; every reviewer needs a parseable verdict and the worst one wins | Clark–Wilson separation of duty (1987); LLM evaluators favour their own output (2024) and struggle to self-correct without external feedback (ICLR 2024); SWE-bench Verified labelling (2024) |
+| Seals as in-toto Statements in git notes, hash-chained; waivers expire | in-toto (USENIX Security 2019); git-appraise; TUF |
+| Full-suite tests, never only the touched tests | PatchDiff: 29.6% of plausible SWE-bench patches diverge (ICSE 2026) |
+| Test results read from JUnit XML, not just exit codes; stale, empty or all-skipped reports fail (locally via `junit`, in CI via `--junit`) | UTBoost (ACL 2025): a broken log parser mislabelled 79 SWE-bench Verified results |
+| Threat model as losses → hazards → unsafe control actions → tested requirement, linted | STPA Handbook (Leveson & Thomas, 2018) |
+| Seal carries a SLSA-style verification summary (result + policy) | SLSA v1.2 Verification Summary Attestation |
+| `gate.py stats` shows which gates block or get waived most (false-alarm candidates) | Parasuraman & Riley, "misuse, disuse, abuse" (1997) |
+
+## 🤝 Works with what you already use
+
+agentjig adds evidence to your workflow and replaces nothing in it. It checks the session's mode and the tools you
+have installed:
+
+- **Superpowers** does the process inside each step, and **Ponytail** keeps designs and diffs small. agentjig never
+  counts Ponytail's benchmark figures as evidence.
+- **Plan mode:** the brief and design checkpoints fit the plan. Plan mode can still run commands, so the Stop hook
+  still checks any turn that changed files.
+- **`/goal`** (Claude Code or Codex): use "gate.py status prints READY" as the goal. The gates still decide.
+- **Codex:** `jig` starts its reviewer and other roles explicitly, because Codex starts subagents only when asked.
+  Each role's instructions ship in `agents/`.
+- **Subagents:** in Claude Code the Stop hook defers judging (up to three turns) while a subagent runs.
+- **Terse modes (caveman)** apply to chat only. Briefs, reviews and runbooks are written in full sentences, with exact
+  `VERDICT:` lines.
+- **A Simplified Technical English (ASD-STE100) skill**, if you have one, is used for runbooks. agentjig never claims
+  compliance with that standard.
+
+Details: [interop notes](docs/interop.md).
+
+## 🛡️ The guard (optional plugin)
+
+`agentjig-guard` is a PreToolUse hook. It blocks TLS bypass, piping downloads to a shell, pushes or downloads to
+hosts you haven't allowed, secrets in commits, destructive deletes, and edits to its own config or to the gate
+evidence, and agent attempts to waive or pause gates. Every decision is logged, with secrets redacted, to
+`~/.agentjig/audit/`. Tool calls are denied when the guard errors or Python is missing (fail-closed); prompts are
+not checked without Python, and nothing runs if Node or the plugin folder is missing (fail-open). It is a guardrail,
+not a security boundary: an agent can still write files through routes it doesn't recognise.
+
+## 🧰 What's inside
+
+| Plugin | Contents |
+|---|---|
+| `agentjig` | Skills: `jig` (the entry point), `production-gates`, `delivery-loop`, `build-verify`, `knowledge-intake` (your docs, transcripts and spreadsheets, offline), `oss-supply-chain`, `enterprise-guardrails`, `regulated-software`, `delivery-evidence`, `local-models`, and a `using-agentjig` primer loaded at session start. Agents: `verifier`, `requirements_analyst`, `architect`, `test_engineer`, `ux_reviewer`, `compliance_reviewer`, `release_manager`. |
+| `agentjig-guard` | The guard hook, an allowlist example, and a template for Codex user-level hooks. |
+
+Plain skill folders work in other Agent-Skills tools too: `python tools/install_skills.py --dest <skills dir>`.
+
+## 🔍 Honest limits
+
+- Read the [threat model](docs/threat-model.md): CI and code review bind; everything on the agent's machine is a guardrail.
+
+- Gates check that evidence exists and commands succeed. They don't prove the software is correct.
+- Pattern gates (secrets, health, runbook) can be satisfied by thin work. The review gate is there to catch that,
+  but an agent can write its own review file. A person reading `review.md` is the real check.
+- Seals are hash-chained but not signed. CI's `verify --rerun` takes the required gates from the profile, re-checks
+  commit, tree, the whole chain and file digests, re-runs the deterministic gates and your tests, and never runs a
+  command from the seal. Mutation is measured fresh by the reliability score, not re-run from the seal. Someone who can push notes can still replace the whole chain
+  consistently; that's caught only by re-running, which is why CI always re-runs. Signing (gitsign) is on the roadmap.
+- Files ignored by git aren't evidence inputs (tracked files are, wherever they live).
+- Tested in real Codex CLI 0.153.4 sessions (before seal/verify existed): hooks load, the Stop hook blocks, and the
+  agent works through to READY.
+  Claude Code was validated with `claude plugin validate` and an isolated install; a full model-driven Claude Code
+  session hasn't been recorded yet.
 
 ## ☕ Support
 
-agentjig is free and MIT-licensed. If it saves you time, you can support its development:
+agentjig is free and MIT-licensed. If it saves you a rollback, you can support it:
 
 <a href='https://ko-fi.com/U0M42B9H2A' target='_blank'><img height='36' style='border:0px;height:36px;' src='https://storage.ko-fi.com/cdn/kofi3.png?v=6' border='0' alt='Buy Me a Coffee at ko-fi.com' /></a>
 
-Stars, issues with real-world feedback, and PRs help just as much.
+Issues with real-world feedback and PRs help just as much: [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## 🙏 Acknowledgements
+## 🙏 Credits
 
-The ideas come from lean manufacturing (jigs, *jidoka*, stop-the-line, *genchi genbutsu*) and from
-the people who keep regulated plants running. "Codex" is a trademark of OpenAI, and agentjig is not
-affiliated with OpenAI or Microsoft.
+Built on and inspired by [Superpowers](https://github.com/obra/superpowers) (MIT, Jesse Vincent) and
+[Ponytail](https://github.com/DietrichGebert/ponytail) (MIT, Dietrich Gebert). The Stop-hook pattern follows the
+[Claude Code best-practices docs](https://code.claude.com/docs/en/best-practices). agentjig is not affiliated with
+Anthropic, OpenAI or those projects. "Claude Code" and "Codex" are trademarks of their owners.
 
 ## 📄 License
 
-[MIT](LICENSE) © 2026 Prateek Mulye. The license covers this kit. What you build with it at work
-belongs to your employer under your employment terms.
+[MIT](LICENSE) © 2026 Prateek Mulye.
 
 <p align="center"><sub>AI proposes, people decide.</sub></p>
