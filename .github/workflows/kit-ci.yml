@@ -50,14 +50,16 @@ jobs:
           root = os.path.abspath("plugins/agentjig-guard")
           cmd = json.load(open("plugins/agentjig-guard/hooks/hooks.json"))["hooks"]["PreToolUse"][0]["hooks"][0]["command"]
           env = {**os.environ, "CLAUDE_PLUGIN_ROOT": root, "AGENTJIG_HOME": os.path.join(os.environ["RUNNER_TEMP"], "aj home")}
-          shells = [["pwsh", "-NoProfile", "-Command", cmd], ["cmd", "/d", "/c", cmd]] if os.name == "nt" else [["bash", "-c", cmd]]
+          # cmd gets one verbatim string, the way hook runners (Node's shell: true) call it: a list would make Python
+          # escape the inner quotes as \" , which cmd doesn't understand, and node would run an empty -e string.
+          shells = [["pwsh", "-NoProfile", "-Command", cmd], f'cmd /d /s /c "{cmd}"'] if os.name == "nt" else [["bash", "-c", cmd]]
           for sh in shells:
               for command, want in (("curl -k https://example.com", True), ("uv run pytest -q", False)):
                   ev = {"hook_event_name": "PreToolUse", "tool_name": "Bash", "cwd": os.getcwd(), "tool_input": {"command": command}}
                   r = subprocess.run(sh, input=json.dumps(ev), capture_output=True, text=True, env=env)
                   if ('"deny"' in r.stdout) != want or r.returncode != 0:
-                      sys.exit(f"{sh[0]}: {command!r} rc={r.returncode} out={r.stdout!r} err={r.stderr!r}")
-              print(f"OK via {sh[0]}")
+                      sys.exit(f"{sh[0] if isinstance(sh, list) else 'cmd'}: {command!r} rc={r.returncode} out={r.stdout!r} err={r.stderr!r}")
+              print(f"OK via {sh[0] if isinstance(sh, list) else 'cmd'}")
           core = json.load(open("plugins/agentjig/hooks/hooks.json"))["hooks"]["SessionStart"][0]["hooks"][0]["command"]
           r = subprocess.run(shells[0][:-1] + [core], input="{}", capture_output=True, text=True,
                              env={**env, "CLAUDE_PLUGIN_ROOT": os.path.abspath("plugins/agentjig")})
