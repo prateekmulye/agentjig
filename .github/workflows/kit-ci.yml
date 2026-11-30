@@ -36,6 +36,8 @@ jobs:
         run: python tools/test_score.py
       - name: Knowledge-intake tests
         run: python tools/test_intake.py
+      - name: Skill installer tests (Codex, Claude Code, Copilot, Cursor folders)
+        run: python tools/test_install.py
       - name: Hardware probe + model catalog tests (and a real probe of the runner)
         run: |
           python tools/test_hw_probe.py

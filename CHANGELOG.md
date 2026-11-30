@@ -5,6 +5,13 @@ versioning: [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- GitHub Copilot and Cursor install presets: `install_skills.py --agent copilot` (`~/.copilot/skills`, or
+  `.github/skills` with `--project`) and `--agent cursor` (`~/.cursor/skills`, or `.cursor/skills`). Folder names
+  from each vendor's docs (see `docs/sources.md`). Neither tool gets agentjig's Stop hook yet, so the installer
+  prints the `AGENTS.md` lines that make the agent run `gate.py status` before it says "done". New
+  `tools/test_install.py`.
+
 ### Fixed
 - Reliability score: a SIGTERM during the mutation stage left a mutant in your source file (the signal handler
   covered only the base run). It now covers the whole run and Ctrl-C too, and git can't be killed mid-checkout:

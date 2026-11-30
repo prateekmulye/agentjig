@@ -5,7 +5,10 @@ Python 3.11+ stdlib only. Local copy only: no network. Existing same-name skills
 
     python tools/install_skills.py --agent codex             # ~/.agents/skills
     python tools/install_skills.py --agent claude            # ~/.claude/skills
-    python tools/install_skills.py --agent copilot --project PATH   # PATH/.github/skills
+    python tools/install_skills.py --agent copilot           # ~/.copilot/skills (Copilot CLI, VS Code, JetBrains, Visual Studio agent mode)
+    python tools/install_skills.py --agent copilot --project PATH   # PATH/.github/skills (also used by Copilot cloud agent)
+    python tools/install_skills.py --agent cursor            # ~/.cursor/skills
+    python tools/install_skills.py --agent cursor --project PATH    # PATH/.cursor/skills
     python tools/install_skills.py --dest /any/skills/dir    # any other tool that reads SKILL.md folders
     python tools/install_skills.py --agent claude --packs agentjig --dry-run
 
@@ -20,8 +23,27 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PACKS = ["agentjig"]
-USER_PRESETS = {"codex": Path.home() / ".agents" / "skills", "claude": Path.home() / ".claude" / "skills"}
-PROJECT_PRESETS = {"codex": Path(".agents/skills"), "claude": Path(".claude/skills"), "copilot": Path(".github/skills")}
+USER_PRESETS = {
+    "codex": Path.home() / ".agents" / "skills",
+    "claude": Path.home() / ".claude" / "skills",
+    "copilot": Path.home() / ".copilot" / "skills",
+    "cursor": Path.home() / ".cursor" / "skills",
+}
+PROJECT_PRESETS = {
+    "codex": Path(".agents/skills"),
+    "claude": Path(".claude/skills"),
+    "copilot": Path(".github/skills"),
+    "cursor": Path(".cursor/skills"),
+}
+
+# ponytail: no Stop-hook wiring for these yet (their hook formats differ); the instruction below is the stand-in.
+NO_STOP_HOOK = {"copilot", "cursor"}
+NO_STOP_HOOK_NOTE = """
+This tool has no agentjig Stop hook, so nothing blocks "done" automatically. Add this to the project's AGENTS.md
+(Copilot and Cursor both read it):
+
+  Before you say a task is done, run `python "{gate}" status` and paste its output.
+  The task is done only when it prints READY. If gates are open, fix them or say which are open."""
 
 
 def target_dir(agent: str | None, project: Path | None, dest: Path | None) -> Path:
@@ -72,6 +94,8 @@ def main(argv=None) -> int:
     target = target_dir(a.agent, a.project, a.dest)
     skills = install(target, a.packs, a.dry_run)
     print(f"\n{len(skills)} skills {'would be ' if a.dry_run else ''}installed in {target}. Start a new agent session to load them.")
+    if a.agent in NO_STOP_HOOK:
+        print(NO_STOP_HOOK_NOTE.format(gate=target / "production-gates" / "scripts" / "gate.py"))
     if not a.no_probe:
         print("\n--- Local model fit for this machine (read-only; nothing is downloaded) ---")
         sys.path.insert(0, str(ROOT / "plugins" / "agentjig" / "skills" / "local-models" / "scripts"))

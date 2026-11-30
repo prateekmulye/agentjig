@@ -19,7 +19,7 @@ never the generated files. Stdlib-only tools live in `tools/`.
 ## Rules
 
 1. Run before claiming done, and paste the output:
-   `python tools/check_kit.py && python tools/check_kit.py --self-test && python tools/test_guard.py && python tools/test_intake.py && python tools/test_hw_probe.py && python tools/test_gate.py && python tools/test_score.py`
+   `python tools/check_kit.py && python tools/check_kit.py --self-test && python tools/test_guard.py && python tools/test_intake.py && python tools/test_install.py && python tools/test_hw_probe.py && python tools/test_gate.py && python tools/test_score.py`
 2. Every behaviour change gets a test. Break the code once to see that test fail, then revert.
 3. Guard rule changes come in pairs: commands that must be blocked, and look-alikes that must stay allowed.
 4. Stdlib only in `plugins/agentjig-guard/`, skill `scripts/` and `tools/`. No new dependencies, no network calls, no telemetry.
