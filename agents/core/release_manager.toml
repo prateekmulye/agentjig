@@ -10,7 +10,7 @@ Produce:
 - The version: SemVer (breaking = major, feature = minor, fix = patch), with the reason.
 - A CHANGELOG.md entry (Added/Changed/Fixed/Security), linking PRs.
 - release.md: what changed in user language, who is affected, the risk impact, test evidence links, known limits, the runbook changes, rollback steps (and whether they were tried), and data migration plus backup steps if any.
-- For GxP-relevant systems: evidence that the URS/risk/test traceability is updated, and the named approver.
+- For regulated projects (per AGENTS.md): evidence that the URS/risk/test traceability is updated, and the named approver.
 - The exact commands for the human: git tag, gh release create, deploy/restart steps, post-release checks.
 
 Stop and report if any DoD line is unchecked without a reason, the test report has an open failing REQ, or a rollback path is missing.

@@ -225,8 +225,8 @@ class IntakeTests(unittest.TestCase):
         self.assertIn("[00:00:02] **Speaker 3**: Changeover takes 45 minutes.", srt)
 
     def test_speaker_map_and_keep_names(self):
-        self.run_intake(smap={"Jane Doe": "Scheduler"})
-        self.assertIn("**Scheduler**: We schedule", self.read("meetings/kickoff.vtt.md"))
+        self.run_intake(smap={"Jane Doe": "Domain owner"})
+        self.assertIn("**Domain owner**: We schedule", self.read("meetings/kickoff.vtt.md"))
         self.run_intake(keep=True, force=True)
         self.assertIn("**Jane Doe**", self.read("meetings/kickoff.vtt.md"))
 

@@ -35,12 +35,36 @@ jobs:
       - name: Hardware probe + model catalog tests (and a real probe of the runner)
         run: |
           python tools/test_hw_probe.py
-          python tools/hw_probe.py
+          python plugins/agentjig/skills/local-models/scripts/hw_probe.py
+
+      - name: Plugin hook command (exact hooks.json string) through the OS shell(s)
+        shell: python
+        run: |
+          import json, os, subprocess, sys
+          root = os.path.abspath("plugins/agentjig-guard")
+          cmd = json.load(open("plugins/agentjig-guard/hooks/hooks.json"))["hooks"]["PreToolUse"][0]["hooks"][0]["command"]
+          env = {**os.environ, "CLAUDE_PLUGIN_ROOT": root, "AGENTJIG_HOME": os.path.join(os.environ["RUNNER_TEMP"], "aj home")}
+          # cmd gets one verbatim string, the way hook runners (Node's shell: true) call it: a list would make Python
+          # escape the inner quotes as \" , which cmd doesn't understand, and node would run an empty -e string.
+          shells = [["pwsh", "-NoProfile", "-Command", cmd], f'cmd /d /s /c "{cmd}"'] if os.name == "nt" else [["bash", "-c", cmd]]
+          for sh in shells:
+              for command, want in (("curl -k https://example.com", True), ("uv run pytest -q", False)):
+                  ev = {"hook_event_name": "PreToolUse", "tool_name": "Bash", "cwd": os.getcwd(), "tool_input": {"command": command}}
+                  r = subprocess.run(sh, input=json.dumps(ev), capture_output=True, text=True, env=env)
+                  if ('"deny"' in r.stdout) != want or r.returncode != 0:
+                      sys.exit(f"{sh[0] if isinstance(sh, list) else 'cmd'}: {command!r} rc={r.returncode} out={r.stdout!r} err={r.stderr!r}")
+              print(f"OK via {sh[0] if isinstance(sh, list) else 'cmd'}")
+          core = json.load(open("plugins/agentjig/hooks/hooks.json"))["hooks"]["SessionStart"][0]["hooks"][0]["command"]
+          r = subprocess.run(shells[0][:-1] + [core], input="{}", capture_output=True, text=True,
+                             env={**env, "CLAUDE_PLUGIN_ROOT": os.path.abspath("plugins/agentjig")})
+          assert "<agentjig>" in json.loads(r.stdout)["hookSpecificOutput"]["additionalContext"], r
+          print("OK: session primer")
 
       - name: Windows end-to-end (install.ps1 + hook through PowerShell and cmd)
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
+          $env:AGENTJIG_HOME = Join-Path $env:RUNNER_TEMP 'aj home e2e'   # where the guard writes its audit log
           $ch = Join-Path $env:RUNNER_TEMP 'codex home'
           $sk = Join-Path $env:RUNNER_TEMP 'skills'
           ./tools/install.ps1 -Guard -CodexHome $ch -SkillsDest $sk
@@ -66,6 +90,6 @@ jobs:
           $ok | Set-Content -Encoding utf8NoBOM $okf
           $out3 = pwsh -NoProfile -Command "Get-Content -Raw '$okf' | $cmd"
           if (($out3 -join '').Trim()) { throw "guard did not allow an ordinary command. Output: $out3" }
-          $audit = Get-ChildItem (Join-Path $ch 'hooks\audit') -Filter *.jsonl
+          $audit = Get-ChildItem (Join-Path $env:AGENTJIG_HOME 'audit') -Filter *.jsonl -ErrorAction SilentlyContinue
           if (-not $audit) { throw "no audit log written" }
           Write-Host "OK: guard denies through pwsh and cmd, and writes the audit log"

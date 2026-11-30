@@ -1,0 +1,873 @@
+{
+ "fetched": "2026-11-25",
+ "note": "Curated local-model catalog. Sizes are Ollama tag-page download sizes (GB); licenses from model cards/HF tags; 'verified': false marks entries with an unconfirmed field. vllm_supported=null means not checked against vLLM's model list.",
+ "runtime_facts": {
+  "vllm": "GPU path is Linux-only (no native Windows; WSL2 suggested); NVIDIA CUDA, AMD ROCm, Intel XPU; Apple Silicon only via the community vLLM-Metal plugin. Serve: vllm serve <model> (OpenAI-compatible). docs.vllm.ai/en/latest/getting_started/installation/gpu/",
+  "ollama": "macOS 14+, Windows 10 22H2+, Linux; CUDA, ROCm, Metal, Vulkan. OpenAI-compatible base URL http://localhost:11434/v1/. docs.ollama.com",
+  "copilot": "VS Code Copilot Chat supports bring-your-own-model incl. local models (use the official Ollama extension or the Custom Endpoint provider); not for inline completions; Business/Enterprise admins can disable it by policy. code.visualstudio.com/docs/copilot/customization/language-models"
+ },
+ "models": [
+  {
+   "id": "qwen3-0.6b",
+   "family": "Qwen3",
+   "role": "router",
+   "params_b": 0.75,
+   "ollama_tag": "qwen3:0.6b",
+   "hf_repo": "Qwen/Qwen3-0.6B",
+   "license": "Apache-2.0",
+   "context_k": 40,
+   "q4_size_gb": 0.52,
+   "fp16_size_gb": 1.5,
+   "vllm_supported": null,
+   "source_urls": [
+    "https://ollama.com/library/qwen3/tags",
+    "https://huggingface.co/Qwen/Qwen3-0.6B"
+   ],
+   "verified": true
+  },
+  {
+   "id": "gemma3-270m",
+   "family": "Gemma 3",
+   "role": "router",
+   "params_b": 0.268,
+   "ollama_tag": "gemma3:270m",
+   "hf_repo": "google/gemma-3-270m-it",
+   "license": "Gemma Terms of Use",
+   "context_k": 32,
+   "q4_size_gb": null,
+   "fp16_size_gb": 0.54,
+   "vllm_supported": null,
+   "source_urls": [
+    "https://ollama.com/library/gemma3/tags",
+    "https://huggingface.co/google/gemma-3-270m-it"
+   ],
+   "verified": true,
+   "note": "gated on HF; default tag is q8_0 (0.29 GB)"
+  },
+  {
+   "id": "smollm2-360m",
+   "family": "SmolLM2",
+   "role": "router",
+   "params_b": 0.362,
+   "ollama_tag": "smollm2:360m",
+   "hf_repo": "HuggingFaceTB/SmolLM2-360M-Instruct",
+   "license": "Apache-2.0",
+   "context_k": 8,
+   "q4_size_gb": null,
+   "fp16_size_gb": 0.726,
+   "vllm_supported": null,
+   "source_urls": [
+    "https://ollama.com/library/smollm2/tags",
+    "https://huggingface.co/HuggingFaceTB/SmolLM2-360M-Instruct"
+   ],
+   "verified": true
+  },
+  {
+   "id": "granite4-350m",
+   "family": "IBM Granite 4.0",
+   "role": "router",
+   "params_b": 0.34,
+   "ollama_tag": "granite4:350m",
+   "hf_repo": "ibm-granite/granite-4.0-h-350m",
+   "license": "Apache-2.0",
+   "context_k": 32,
+   "q4_size_gb": null,
+   "fp16_size_gb": 0.708,
+   "vllm_supported": null,
+   "source_urls": [
+    "https://ollama.com/library/granite4/tags",
+    "https://huggingface.co/ibm-granite/granite-4.0-h-350m"
+   ],
+   "verified": true
+  },
+  {
+   "id": "qwen3.5-0.8b",
+   "family": "Qwen3.5",
+   "role": "router",
+   "params_b": 0.87,
+   "ollama_tag": "qwen3.5:0.8b",
+   "hf_repo": "Qwen/Qwen3.5-0.8B",
+   "license": "Apache-2.0",
+   "context_k": 256,
+   "q4_size_gb": 1.2,
+   "fp16_size_gb": 1.8,
+   "vllm_supported": null,
+   "source_urls": [
+    "https://ollama.com/library/qwen3.5/tags",
+    "https://huggingface.co/Qwen/Qwen3.5-0.8B"
+   ],
+   "verified": true
+  },
+  {
+   "id": "strands-decider-2b",
+   "family": "Strands Decider",
+   "role": "router",
+   "params_b": 2.0,
+   "ollama_tag": "strands-decider",
+   "hf_repo": null,
+   "license": "Apache-2.0",
+   "context_k": 4,
+   "q4_size_gb": 2.0,
+   "fp16_size_gb": null,
+   "vllm_supported": null,
+   "source_urls": [
+    "https://ollama.com/library/strands-decider"
+   ],
+   "verified": true,
+   "note": "choice/yes-no/score classifier; MXFP8 weights",
+   "system_one": true
+  },
+  {
+   "id": "all-minilm-22m",
+   "family": "MiniLM",
+   "role": "embedding",
+   "params_b": 0.022,
+   "ollama_tag": "all-minilm:22m",
+   "hf_repo": "sentence-transformers/all-MiniLM-L6-v2",
+   "license": "Apache-2.0",
+   "context_k": 0.512,
+   "q4_size_gb": 0.046,
+   "fp16_size_gb": null,
+   "vllm_supported": null,
+   "source_urls": [
+    "https://ollama.com/library/all-minilm",
+    "https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2"
+   ],
+   "verified": false,
+   "note": "Ollama tag mapped to HF repo by size"
+  },
+  {
+   "id": "embeddinggemma-300m",
+   "family": "EmbeddingGemma",
+   "role": "embedding",
+   "params_b": 0.303,
+   "ollama_tag": "embeddinggemma:300m",
+   "hf_repo": "google/embeddinggemma-300m",
+   "license": "Gemma Terms of Use",
+   "context_k": 2,
+   "q4_size_gb": 0.622,
+   "fp16_size_gb": null,
+   "vllm_supported": null,
+   "source_urls": [
+    "https://ollama.com/library/embeddinggemma",
+    "https://huggingface.co/google/embeddinggemma-300m"
+   ],
+   "verified": true
+  },
+  {
+   "id": "nomic-embed-text-v1.5",
+   "family": "Nomic Embed",
+   "role": "embedding",
+   "params_b": 0.137,
+   "ollama_tag": "nomic-embed-text",
+   "hf_repo": "nomic-ai/nomic-embed-text-v1.5",
+   "license": "Apache-2.0",
+   "context_k": 2,
+   "q4_size_gb": null,
+   "fp16_size_gb": 0.274,
+   "vllm_supported": null,
+   "source_urls": [
+    "https://ollama.com/library/nomic-embed-text",
+    "https://huggingface.co/nomic-ai/nomic-embed-text-v1.5"
+   ],
+   "verified": true
+  },
+  {
+   "id": "mxbai-embed-large",
+   "family": "mixedbread",
+   "role": "embedding",
+   "params_b": 0.335,
+   "ollama_tag": "mxbai-embed-large",
+   "hf_repo": "mixedbread-ai/mxbai-embed-large-v1",
+   "license": "Apache-2.0",
+   "context_k": 0.512,
+   "q4_size_gb": null,
+   "fp16_size_gb": 0.67,
+   "vllm_supported": null,
+   "source_urls": [
+    "https://ollama.com/library/mxbai-embed-large",
+    "https://huggingface.co/mixedbread-ai/mxbai-embed-large-v1"
+   ],
+   "verified": true
+  },
+  {
+   "id": "bge-m3",
+   "family": "BAAI BGE",
+   "role": "embedding",
+   "params_b": 0.567,
+   "ollama_tag": "bge-m3",
+   "hf_repo": "BAAI/bge-m3",
+   "license": "MIT",
+   "context_k": 8,
+   "q4_size_gb": null,
+   "fp16_size_gb": 1.2,
+   "vllm_supported": null,
+   "source_urls": [
+    "https://ollama.com/library/bge-m3",
+    "https://huggingface.co/BAAI/bge-m3"
+   ],
+   "verified": true
+  },
+  {
+   "id": "qwen3-embedding-0.6b",
+   "family": "Qwen3-Embedding",
+   "role": "embedding",
+   "params_b": 0.596,
+   "ollama_tag": "qwen3-embedding:0.6b",
+   "hf_repo": "Qwen/Qwen3-Embedding-0.6B",
+   "license": "Apache-2.0",
+   "context_k": 32,
+   "q4_size_gb": 0.639,
+   "fp16_size_gb": 1.2,
+   "vllm_supported": null,
+   "source_urls": [
+    "https://ollama.com/library/qwen3-embedding/tags",
+    "https://huggingface.co/Qwen/Qwen3-Embedding-0.6B"
+   ],
+   "verified": true
+  },
+  {
+   "id": "llama3.2-1b",
+   "family": "Llama 3.2",
+   "role": "general",
+   "params_b": 1.24,
+   "ollama_tag": "llama3.2:1b",
+   "hf_repo": "meta-llama/Llama-3.2-1B-Instruct",
+   "license": "Llama 3.2 Community License",
+   "context_k": 128,
+   "q4_size_gb": 0.81,
+   "fp16_size_gb": 2.5,
+   "vllm_supported": null,
+   "source_urls": [
+    "https://ollama.com/library/llama3.2/tags",
+    "https://huggingface.co/meta-llama/Llama-3.2-1B-Instruct"
+   ],
+   "verified": true,
+   "note": "gated on HF"
+  },
+  {
+   "id": "llama3.2-3b",
+   "family": "Llama 3.2",
+   "role": "general",
+   "params_b": 3.21,
+   "ollama_tag": "llama3.2:3b",
+   "hf_repo": "meta-llama/Llama-3.2-3B-Instruct",
+   "license": "Llama 3.2 Community License",
+   "context_k": 128,
+   "q4_size_gb": 2.0,
+   "fp16_size_gb": 6.4,
+   "vllm_supported": null,
+   "source_urls": [
+    "https://ollama.com/library/llama3.2/tags",
+    "https://huggingface.co/meta-llama/Llama-3.2-3B-Instruct"
+   ],
+   "verified": true
+  },
+  {
+   "id": "qwen3.5-4b",
+   "family": "Qwen3.5",
+   "role": "general",
+   "params_b": 4.66,
+   "ollama_tag": "qwen3.5:4b",
+   "hf_repo": "Qwen/Qwen3.5-4B",
+   "license": "Apache-2.0",
+   "context_k": 256,
+   "q4_size_gb": 3.3,
+   "fp16_size_gb": 9.3,
+   "vllm_supported": null,
+   "source_urls": [
+    "https://ollama.com/library/qwen3.5/tags",
+    "https://huggingface.co/Qwen/Qwen3.5-4B"
+   ],
+   "verified": true,
+   "note": "multimodal"
+  },
+  {
+   "id": "qwen3-4b-instruct-2507",
+   "family": "Qwen3",
+   "role": "general",
+   "params_b": 4.02,
+   "ollama_tag": "qwen3:4b-instruct",
+   "hf_repo": "Qwen/Qwen3-4B-Instruct-2507",
+   "license": "Apache-2.0",
+   "context_k": 256,
+   "q4_size_gb": 2.5,
+   "fp16_size_gb": 8.1,
+   "vllm_supported": null,
+   "source_urls": [
+    "https://ollama.com/library/qwen3/tags",
+    "https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507"
+   ],
+   "verified": true
+  },
+  {
+   "id": "gemma4-e4b",
+   "family": "Gemma 4",
+   "role": "general",
+   "params_b": 7.996,
+   "ollama_tag": "gemma4:e4b",
+   "hf_repo": "google/gemma-4-E4B-it",
+   "license": "Apache-2.0",
+   "context_k": 128,
+   "q4_size_gb": 6.6,
+   "fp16_size_gb": 16,
+   "vllm_supported": null,
+   "source_urls": [
+    "https://ollama.com/library/gemma4/tags",
+    "https://huggingface.co/google/gemma-4-E4B-it"
+   ],
+   "verified": true,
+   "note": "~4B effective; multimodal"
+  },
+  {
+   "id": "qwen3.5-9b",
+   "family": "Qwen3.5",
+   "role": "general",
+   "params_b": 9.65,
+   "ollama_tag": "qwen3.5:9b",
+   "hf_repo": "Qwen/Qwen3.5-9B",
+   "license": "Apache-2.0",
+   "context_k": 256,
+   "q4_size_gb": 6.6,
+   "fp16_size_gb": 19,
+   "vllm_supported": null,
+   "source_urls": [
+    "https://ollama.com/library/qwen3.5/tags",
+    "https://huggingface.co/Qwen/Qwen3.5-9B"
+   ],
+   "verified": true,
+   "note": "multimodal"
+  },
+  {
+   "id": "qwen3-8b",
+   "family": "Qwen3",
+   "role": "general",
+   "params_b": 8.19,
+   "ollama_tag": "qwen3:8b",
+   "hf_repo": "Qwen/Qwen3-8B",
+   "license": "Apache-2.0",
+   "context_k": 40,
+   "q4_size_gb": 5.2,
+   "fp16_size_gb": 16,
+   "vllm_supported": null,
+   "source_urls": [
+    "https://ollama.com/library/qwen3/tags",
+    "https://huggingface.co/Qwen/Qwen3-8B"
+   ],
+   "verified": true
+  },
+  {
+   "id": "granite4.1-8b",
+   "family": "IBM Granite 4.1",
+   "role": "general",
+   "params_b": 8.79,
+   "ollama_tag": "granite4.1:8b",
+   "hf_repo": "ibm-granite/granite-4.1-8b",
+   "license": "Apache-2.0",
+   "context_k": 128,
+   "q4_size_gb": 5.3,
+   "fp16_size_gb": 18,
+   "vllm_supported": null,
+   "source_urls": [
+    "https://ollama.com/library/granite4.1/tags",
+    "https://huggingface.co/ibm-granite/granite-4.1-8b"
+   ],
+   "verified": true
+  },
+  {
+   "id": "ministral-3-8b",
+   "family": "Ministral 3",
+   "role": "general",
+   "params_b": 8.92,
+   "ollama_tag": "ministral-3:8b",
+   "hf_repo": "mistralai/Ministral-3-8B-Instruct-2512",
+   "license": "Apache-2.0",
+   "context_k": 256,
+   "q4_size_gb": 6.0,
+   "fp16_size_gb": 18,
+   "vllm_supported": true,
+   "source_urls": [
+    "https://ollama.com/library/ministral-3/tags",
+    "https://huggingface.co/mistralai/Ministral-3-8B-Instruct-2512"
+   ],
+   "verified": true
+  },
+  {
+   "id": "gemma4-12b",
+   "family": "Gemma 4",
+   "role": "general",
+   "params_b": 11.96,
+   "ollama_tag": "gemma4:12b",
+   "hf_repo": "google/gemma-4-12B-it",
+   "license": "Apache-2.0",
+   "context_k": 256,
+   "q4_size_gb": 8.0,
+   "fp16_size_gb": 24,
+   "vllm_supported": null,
+   "source_urls": [
+    "https://ollama.com/library/gemma4/tags",
+    "https://huggingface.co/google/gemma-4-12B-it"
+   ],
+   "verified": true
+  },
+  {
+   "id": "mistral-nemo-12b",
+   "family": "Mistral NeMo",
+   "role": "general",
+   "params_b": 12.25,
+   "ollama_tag": "mistral-nemo:12b",
+   "hf_repo": "mistralai/Mistral-Nemo-Instruct-2407",
+   "license": "Apache-2.0",
+   "context_k": 128,
+   "q4_size_gb": 7.1,
+   "fp16_size_gb": null,
+   "vllm_supported": true,
+   "source_urls": [
+    "https://ollama.com/library/mistral-nemo",
+    "https://huggingface.co/mistralai/Mistral-Nemo-Instruct-2407"
+   ],
+   "verified": true
+  },
+  {
+   "id": "phi4-14b",
+   "family": "Phi-4",
+   "role": "general",
+   "params_b": 14.66,
+   "ollama_tag": "phi4:14b",
+   "hf_repo": "microsoft/phi-4",
+   "license": "MIT",
+   "context_k": 16,
+   "q4_size_gb": 9.1,
+   "fp16_size_gb": 29,
+   "vllm_supported": null,
+   "source_urls": [
+    "https://ollama.com/library/phi4/tags",
+    "https://huggingface.co/microsoft/phi-4"
+   ],
+   "verified": true
+  },
+  {
+   "id": "gpt-oss-20b",
+   "family": "gpt-oss",
+   "role": "general",
+   "params_b": 20.9,
+   "ollama_tag": "gpt-oss:20b",
+   "hf_repo": "openai/gpt-oss-20b",
+   "license": "Apache-2.0",
+   "context_k": 128,
+   "q4_size_gb": 14,
+   "fp16_size_gb": null,
+   "vllm_supported": true,
+   "source_urls": [
+    "https://ollama.com/library/gpt-oss/tags",
+    "https://huggingface.co/openai/gpt-oss-20b"
+   ],
+   "verified": true,
+   "note": "MXFP4 native weights; strong reasoning"
+  },
+  {
+   "id": "qwen3.5-27b",
+   "family": "Qwen3.5",
+   "role": "general",
+   "params_b": 27.78,
+   "ollama_tag": "qwen3.5:27b",
+   "hf_repo": "Qwen/Qwen3.5-27B",
+   "license": "Apache-2.0",
+   "context_k": 256,
+   "q4_size_gb": 17,
+   "fp16_size_gb": 56,
+   "vllm_supported": null,
+   "source_urls": [
+    "https://ollama.com/library/qwen3.5/tags",
+    "https://huggingface.co/Qwen/Qwen3.5-27B"
+   ],
+   "verified": true
+  },
+  {
+   "id": "gemma4-31b",
+   "family": "Gemma 4",
+   "role": "general",
+   "params_b": 31.27,
+   "ollama_tag": "gemma4:31b",
+   "hf_repo": "google/gemma-4-31B-it",
+   "license": "Apache-2.0",
+   "context_k": 256,
+   "q4_size_gb": 20,
+   "fp16_size_gb": 63,
+   "vllm_supported": null,
+   "source_urls": [
+    "https://ollama.com/library/gemma4/tags",
+    "https://huggingface.co/google/gemma-4-31B-it"
+   ],
+   "verified": true
+  },
+  {
+   "id": "qwen3-32b",
+   "family": "Qwen3",
+   "role": "general",
+   "params_b": 32.0,
+   "ollama_tag": "qwen3:32b",
+   "hf_repo": null,
+   "license": null,
+   "context_k": 40,
+   "q4_size_gb": 20,
+   "fp16_size_gb": 66,
+   "vllm_supported": null,
+   "source_urls": [
+    "https://ollama.com/library/qwen3/tags"
+   ],
+   "verified": false,
+   "note": "license not fetched"
+  },
+  {
+   "id": "qwen2.5-coder-7b",
+   "family": "Qwen2.5-Coder",
+   "role": "coding",
+   "params_b": 7.62,
+   "ollama_tag": "qwen2.5-coder:7b",
+   "hf_repo": "Qwen/Qwen2.5-Coder-7B-Instruct",
+   "license": "Apache-2.0",
+   "context_k": 32,
+   "q4_size_gb": 4.7,
+   "fp16_size_gb": null,
+   "vllm_supported": null,
+   "source_urls": [
+    "https://ollama.com/library/qwen2.5-coder/tags",
+    "https://huggingface.co/Qwen/Qwen2.5-Coder-7B-Instruct"
+   ],
+   "verified": true,
+   "note": "FIM-friendly; 1.5b/3b/14b/32b tags exist"
+  },
+  {
+   "id": "qwen3.6-27b",
+   "family": "Qwen3.6",
+   "role": "coding",
+   "params_b": 27.78,
+   "ollama_tag": "qwen3.6:27b",
+   "hf_repo": "Qwen/Qwen3.6-27B",
+   "license": "Apache-2.0",
+   "context_k": 256,
+   "q4_size_gb": 17,
+   "fp16_size_gb": null,
+   "vllm_supported": null,
+   "source_urls": [
+    "https://ollama.com/library/qwen3.6/tags",
+    "https://huggingface.co/Qwen/Qwen3.6-27B"
+   ],
+   "verified": true,
+   "note": "agentic coding; multimodal"
+  },
+  {
+   "id": "qwen3-coder-30b-a3b",
+   "family": "Qwen3-Coder",
+   "role": "coding",
+   "params_b": 30.53,
+   "ollama_tag": "qwen3-coder:30b",
+   "hf_repo": "Qwen/Qwen3-Coder-30B-A3B-Instruct",
+   "license": "Apache-2.0",
+   "context_k": 256,
+   "q4_size_gb": 19,
+   "fp16_size_gb": 61,
+   "vllm_supported": null,
+   "source_urls": [
+    "https://ollama.com/library/qwen3-coder/tags",
+    "https://huggingface.co/Qwen/Qwen3-Coder-30B-A3B-Instruct"
+   ],
+   "verified": true,
+   "note": "MoE ~3B active: fast for its size"
+  },
+  {
+   "id": "devstral-small-2-24b",
+   "family": "Devstral Small 2",
+   "role": "coding",
+   "params_b": 24,
+   "ollama_tag": "devstral-small-2:24b",
+   "hf_repo": null,
+   "license": null,
+   "context_k": 384,
+   "q4_size_gb": 15,
+   "fp16_size_gb": 48,
+   "vllm_supported": null,
+   "source_urls": [
+    "https://ollama.com/library/devstral-small-2/tags"
+   ],
+   "verified": false,
+   "note": "license not fetched"
+  },
+  {
+   "id": "deepseek-r1-0528-qwen3-8b",
+   "family": "DeepSeek-R1 distill",
+   "role": "reasoning",
+   "params_b": 8.19,
+   "ollama_tag": "deepseek-r1:8b",
+   "hf_repo": "deepseek-ai/DeepSeek-R1-0528-Qwen3-8B",
+   "license": "MIT",
+   "context_k": 128,
+   "q4_size_gb": 5.2,
+   "fp16_size_gb": 16,
+   "vllm_supported": null,
+   "source_urls": [
+    "https://ollama.com/library/deepseek-r1/tags",
+    "https://huggingface.co/deepseek-ai/DeepSeek-R1-0528-Qwen3-8B"
+   ],
+   "verified": true
+  },
+  {
+   "id": "deepseek-r1-distill-qwen-14b",
+   "family": "DeepSeek-R1 distill",
+   "role": "reasoning",
+   "params_b": 14.77,
+   "ollama_tag": "deepseek-r1:14b",
+   "hf_repo": "deepseek-ai/DeepSeek-R1-Distill-Qwen-14B",
+   "license": "MIT",
+   "context_k": 128,
+   "q4_size_gb": 9.0,
+   "fp16_size_gb": 30,
+   "vllm_supported": null,
+   "source_urls": [
+    "https://ollama.com/library/deepseek-r1/tags",
+    "https://huggingface.co/deepseek-ai/DeepSeek-R1-Distill-Qwen-14B"
+   ],
+   "verified": true
+  },
+  {
+   "id": "phi4-reasoning-14b",
+   "family": "Phi-4",
+   "role": "reasoning",
+   "params_b": 14.66,
+   "ollama_tag": "phi4-reasoning:14b",
+   "hf_repo": "microsoft/Phi-4-reasoning",
+   "license": "MIT",
+   "context_k": 32,
+   "q4_size_gb": 11,
+   "fp16_size_gb": 29,
+   "vllm_supported": null,
+   "source_urls": [
+    "https://ollama.com/library/phi4-reasoning/tags",
+    "https://huggingface.co/microsoft/Phi-4-reasoning"
+   ],
+   "verified": true
+  },
+  {
+   "id": "qwen3-vl-8b",
+   "family": "Qwen3-VL",
+   "role": "vision",
+   "params_b": 8.77,
+   "ollama_tag": "qwen3-vl:8b",
+   "hf_repo": "Qwen/Qwen3-VL-8B-Instruct",
+   "license": "Apache-2.0",
+   "context_k": 256,
+   "q4_size_gb": 6.2,
+   "fp16_size_gb": null,
+   "vllm_supported": null,
+   "source_urls": [
+    "https://ollama.com/library/qwen3-vl/tags",
+    "https://huggingface.co/Qwen/Qwen3-VL-8B-Instruct"
+   ],
+   "verified": true,
+   "note": "2b/4b tags exist"
+  },
+  {
+   "id": "moondream-1.8b",
+   "family": "Moondream 2",
+   "role": "vision",
+   "params_b": 1.93,
+   "ollama_tag": "moondream:1.8b",
+   "hf_repo": "vikhyatk/moondream2",
+   "license": "Apache-2.0",
+   "context_k": 2,
+   "q4_size_gb": 1.7,
+   "fp16_size_gb": null,
+   "vllm_supported": null,
+   "source_urls": [
+    "https://ollama.com/library/moondream",
+    "https://huggingface.co/vikhyatk/moondream2"
+   ],
+   "verified": true,
+   "note": "HF repo uses trust_remote_code"
+  },
+  {
+   "id": "whisper-large-v3-turbo",
+   "family": "Whisper",
+   "role": "speech-to-text",
+   "params_b": 0.809,
+   "ollama_tag": null,
+   "hf_repo": "openai/whisper-large-v3-turbo",
+   "license": "MIT",
+   "context_k": null,
+   "q4_size_gb": null,
+   "fp16_size_gb": null,
+   "vllm_supported": null,
+   "source_urls": [
+    "https://huggingface.co/openai/whisper-large-v3-turbo"
+   ],
+   "verified": true,
+   "note": "not an official Ollama model; use faster-whisper / whisper.cpp / transformers"
+  },
+  {
+   "id": "faster-whisper-large-v3",
+   "family": "Whisper (CTranslate2)",
+   "role": "speech-to-text",
+   "params_b": 1.55,
+   "ollama_tag": null,
+   "hf_repo": "Systran/faster-whisper-large-v3",
+   "license": "MIT",
+   "context_k": null,
+   "q4_size_gb": null,
+   "fp16_size_gb": null,
+   "vllm_supported": false,
+   "source_urls": [
+    "https://huggingface.co/Systran/faster-whisper-large-v3"
+   ],
+   "verified": true,
+   "note": "params_b is the large-v3 nominal size"
+  },
+  {
+   "id": "laya",
+   "family": "Laya",
+   "role": "router",
+   "params_b": 0.42,
+   "ollama_tag": null,
+   "hf_repo": "convaiinnovations/laya",
+   "gguf_repo": "ggml-org/Laya-GGUF",
+   "license": "Apache-2.0",
+   "context_k": null,
+   "q4_size_gb": null,
+   "fp16_size_gb": null,
+   "vllm_supported": false,
+   "runtime_hint": "transformers (custom LayaTypedDecisions class) or llama.cpp via ggml-org/Laya-GGUF",
+   "use": "System-One calibrated decisions: routing, scoring, guardrails, moderation",
+   "source_urls": [
+    "https://hf.co/convaiinnovations/laya",
+    "https://hf.co/ggml-org/Laya-GGUF"
+   ],
+   "verified": true,
+   "system_one": true
+  },
+  {
+   "id": "laya-multilingual",
+   "family": "Laya",
+   "role": "router",
+   "params_b": 0.32,
+   "ollama_tag": null,
+   "hf_repo": "convaiinnovations/laya-multilingual",
+   "gguf_repo": "mys/laya-multilingual-GGUF",
+   "license": "Apache-2.0",
+   "context_k": null,
+   "q4_size_gb": null,
+   "fp16_size_gb": null,
+   "vllm_supported": false,
+   "runtime_hint": "transformers; ONNX/WebGPU via onnx-community/laya-multilingual-ONNX",
+   "use": "Multilingual (50+ languages) System-One decisions",
+   "source_urls": [
+    "https://hf.co/convaiinnovations/laya-multilingual",
+    "https://hf.co/onnx-community/laya-multilingual-ONNX"
+   ],
+   "verified": true,
+   "system_one": true
+  },
+  {
+   "id": "laya-typed-decisions",
+   "family": "Laya",
+   "role": "router",
+   "params_b": 0.42,
+   "ollama_tag": null,
+   "hf_repo": "convaiinnovations/laya-typed-decisions",
+   "license": "Apache-2.0",
+   "context_k": null,
+   "q4_size_gb": null,
+   "fp16_size_gb": null,
+   "vllm_supported": false,
+   "runtime_hint": "transformers",
+   "use": "Typed decisions for agent observability, invoice processing, security incidents, customer service",
+   "source_urls": [
+    "https://hf.co/convaiinnovations/laya-typed-decisions"
+   ],
+   "verified": true,
+   "system_one": true
+  },
+  {
+   "id": "jev-style-0.8b",
+   "family": "Jev-style",
+   "role": "router",
+   "params_b": 0.8,
+   "ollama_tag": null,
+   "hf_repo": "chaoliangUNSW/Jev-Style-0.8B-Decision-v3-GGUF",
+   "license": "Apache-2.0",
+   "context_k": null,
+   "q4_size_gb": null,
+   "fp16_size_gb": null,
+   "vllm_supported": false,
+   "runtime_hint": "llama.cpp (GGUF), on-device",
+   "use": "Multilingual Jev-style System-One decision model (Qwen3.5-based)",
+   "source_urls": [
+    "https://hf.co/chaoliangUNSW/Jev-Style-0.8B-Decision-v3-GGUF"
+   ],
+   "verified": true,
+   "system_one": true
+  },
+  {
+   "id": "jev-style-2b",
+   "family": "Jev-style",
+   "role": "router",
+   "params_b": 2.0,
+   "ollama_tag": null,
+   "hf_repo": "chaoliangUNSW/Jev-Style-2B-Decision-v4-GGUF",
+   "license": "Apache-2.0",
+   "context_k": null,
+   "q4_size_gb": null,
+   "fp16_size_gb": null,
+   "vllm_supported": false,
+   "runtime_hint": "llama.cpp (GGUF)",
+   "use": "Jev-style decisions with LLM-routing and guardrail focus (Qwen3.5-based)",
+   "source_urls": [
+    "https://hf.co/chaoliangUNSW/Jev-Style-2B-Decision-v4-GGUF"
+   ],
+   "verified": true,
+   "system_one": true
+  },
+  {
+   "id": "jevk5",
+   "family": "Jev-style",
+   "role": "router",
+   "params_b": 4.2,
+   "ollama_tag": null,
+   "hf_repo": "alibiserikbay/JevK5",
+   "gguf_repo": "alibiserikbay/JevK5-GGUF",
+   "license": "Apache-2.0",
+   "context_k": null,
+   "q4_size_gb": null,
+   "fp16_size_gb": null,
+   "vllm_supported": null,
+   "runtime_hint": "transformers / vLLM if Qwen3.5 text is supported by your vLLM build; llama.cpp via GGUF",
+   "use": "Self-hosted Jev-alternative typed-decision model (Qwen3.5-4B fine-tune)",
+   "source_urls": [
+    "https://hf.co/alibiserikbay/JevK5",
+    "https://hf.co/alibiserikbay/JevK5-GGUF"
+   ],
+   "verified": true,
+   "system_one": true
+  },
+  {
+   "id": "minicpm-ocr-jev",
+   "family": "MiniCPM",
+   "role": "vision",
+   "params_b": 2.2,
+   "ollama_tag": null,
+   "hf_repo": "openbmb/MiniCPM-OCR-Jev",
+   "gguf_repo": "openbmb/MiniCPM-OCR-Jev-gguf",
+   "license": "Apache-2.0",
+   "context_k": null,
+   "q4_size_gb": null,
+   "fp16_size_gb": null,
+   "vllm_supported": null,
+   "runtime_hint": "AWQ/GPTQ builds (openbmb/MiniCPM-OCR-Jev-AWQ, -GPTQ) for GPU servers; GGUF for llama.cpp",
+   "use": "OCR + correctness decision (document/photo verification); relevant to photo text and label checks",
+   "source_urls": [
+    "https://hf.co/openbmb/MiniCPM-OCR-Jev",
+    "https://hf.co/openbmb/MiniCPM-OCR-Jev-AWQ"
+   ],
+   "verified": true
+  }
+ ]
+}

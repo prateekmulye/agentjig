@@ -3,6 +3,58 @@
 Facts about outside products change. This page records what was checked, where, and when.
 Anything not listed here is `[UNVERIFIED]` and must be checked before you rely on it.
 
+## Plugins, hooks, landscape and prior art (fetched or tested 2026-11-25)
+
+| Claim | Source |
+|---|---|
+| Codex plugins may ship `hooks/hooks.json`; Codex sets `CLAUDE_PLUGIN_ROOT`/`CLAUDE_PLUGIN_DATA` for compatibility; plugin hooks need review/trust (`/hooks`) | developers.openai.com/plugins/build/plugins.md; learn.chatgpt.com/docs/hooks |
+| **Tested, Codex CLI 0.153.4:** with a root `plugin.json` present, Codex ignores the plugin's hooks (`hooks/list` shows none); with only `.codex-plugin/plugin.json` declaring `"hooks": "./hooks/hooks.json"` they load. `codex plugin add <plugin>@<marketplace>` installs non-interactively | local test in an isolated `CODEX_HOME`; app-server `hooks/list` |
+| **Tested:** SessionStart, UserPromptSubmit, PreToolUse and Stop plugin hooks fire in a real `codex exec` run; a Stop `decision: block` made the agent run the gates to READY | local test, isolated `CODEX_HOME` |
+| Stop hook: `{"decision":"block","reason":…}` or exit 2 keeps the agent working; `stop_hook_active` input; Claude Code caps at 8 consecutive continuations; Codex documents no cap and requires JSON on stdout for Stop | code.claude.com/docs/en/hooks; learn.chatgpt.com/docs/hooks |
+| Claude Code best practices: deterministic enforcement via a `Stop` hook; "keep the enforced set small"; `/goal` evaluator "doesn't run commands or read files independently" | code.claude.com/docs/en/best-practices; code.claude.com/docs/en/goal |
+| Existing Stop-hook DoD tools: done-gate (tests after last edit, waivers), doneguard (typecheck/lint/tests, Codex support), dod-guard | github.com/davepoon/buildwithclaude; github.com/abranchesia/doneguard; github.com/atoslins/dod-guard |
+| Superpowers 7.0.2 (MIT, Jesse Vincent) and Ponytail (MIT, Dietrich Gebert) ship Codex marketplaces at `.agents/plugins/marketplace.json` | github.com/obra/superpowers; github.com/DietrichGebert/ponytail |
+| Anthropic trademark guidelines: no use implying sponsorship or endorsement | anthropic.com/legal/trademark-guidelines |
+| Eliminative argumentation / defeaters | SEI CMU/SEI-2012-TR-002 and CMU/SEI-2015-TR-005; arXiv:2405.15800 |
+| Proof-carrying code | Necula, POPL 1997, doi:10.1145/263699.263712 |
+| Verifying traces | Mokhov, Mitchell, Peyton Jones, ICFP 2018, doi:10.1145/3236774 |
+| Separation of duty | Clark & Wilson, IEEE S&P 1987, doi:10.1109/SP.1987.10001 |
+| LLMs and self-verification | Huang et al., arXiv:2310.01798 (ICLR 2024); Panickssery, Bowman, Feng, arXiv:2404.13076 |
+| Mutation testing | DeMillo, Lipton, Sayward 1978, doi:10.1109/C-M.1978.218136; Just et al. FSE 2014, doi:10.1145/2635868.2635929; Meta mutation-guided tests arXiv:2501.12862 |
+| Enforceable policies (monitors enforce safety properties) | Schneider, ACM TISSEC 2000, doi:10.1145/353323.353382 |
+| Plausible-but-wrong agent patches: 29.6% of plausible SWE-bench patches behave differently from ground truth | arXiv:2503.15223 |
+| in-toto; SLSA provenance v1.2 current | usenix.org/conference/usenixsecurity19/presentation/torres-arias; slsa.dev/spec/v1.2/provenance |
+| WCAG 2.2 thresholds used by `ux_reviewer` | w3.org/TR/WCAG22/ |
+| Assured LLM-based SE: filters discard code unless it does not regress | arXiv:2402.04380 |
+| TestGen-LLM: ordered filters; a test that does not pass on every one of five runs is flaky | arXiv:2402.09171 (FSE 2024) |
+| Google mutation testing at scale: mutants on changed covered lines, one per line, arid nodes suppressed, ≤7× changed files | arXiv:2102.11378 |
+| UTBoost: patch-correctness via generated tests; log-parser errors mislabelled patches | arXiv:2506.09289 |
+| SWE-bench Verified: three labels per sample, highest severity wins | openai.com/index/introducing-swe-bench-verified |
+| Ekstazi: tests depend on files; re-run only when dependencies change | Gligoric et al., ISSTA 2015 |
+| Bazel remote caching / Nix content addressing: action key = inputs + command + environment | bazel.build/remote/caching; nix.dev |
+| git notes attach data to objects without changing them; git-appraise stores review data in notes | git-scm.com/docs/git-notes; github.com/google/git-appraise |
+| in-toto Statement v1; SLSA VSA; TUF expiry | github.com/in-toto/attestation; slsa.dev/spec/v1.2; theupdateframework.github.io/specification |
+| STPA: losses, hazards, unsafe control actions (4 types), loss scenarios | STPA Handbook, Leveson & Thomas, 2018 |
+| DeFlaker: failing tests that didn't execute changed code are likely flaky | Bell et al., ICSE 2018 |
+| AgentSpec: trigger/check/enforce rules for agent actions | arXiv:2503.18666 |
+| Ironies of automation; misuse/disuse of automation | Bainbridge, Automatica 1983; Parasuraman & Riley, Human Factors 1997 |
+| AlphaCodium (rejected: a generation flow, not a gate) | arXiv:2401.08500 |
+| Claude Code permission modes (default, acceptEdits, plan, auto, dontAsk, bypassPermissions); hooks receive `permission_mode`; subagents inherit plan mode | code.claude.com/docs/en/permission-modes; /hooks; /sub-agents |
+| Claude Code `/goal` is a session-scoped prompt-based Stop hook; its evaluator reads only the transcript | code.claude.com/docs/en/goal |
+| Stop runs for the main agent; subagents fire SubagentStop; Stop input includes `background_tasks`; SessionStart `additionalContext` capped at 10,000 chars | code.claude.com/docs/en/hooks |
+| Codex: sandbox modes, approvals, `/plan`, `/goal`, `codex exec` defaults, custom agents (TOML) spawned only on request, SubagentStart/SubagentStop hooks | learn.chatgpt.com/docs (sandboxing, prompting, long-running-work, non-interactive-mode, agent-configuration/subagents, hooks) |
+| Superpowers 7.0.2: SessionStart hook only; Ponytail 5.3.3: SessionStart, UserPromptSubmit, SubagentStart; `ponytail-gain` shows benchmark medians | github.com/obra/superpowers; github.com/DietrichGebert/ponytail |
+| ASD-STE100: free PDF from ASD; "Simplified Technical English, ASD-STE100" is a copyright and trademark of ASD (EUTM 017966390) | asd-ste100.org (request page, FAQ) |
+| Reward hacking evidence: ImpossibleBench (arXiv:2510.20270), METR (2025-06-05), OpenAI CoT monitoring (arXiv:2503.11926), Claude 4 system card §6 | arxiv.org; metr.org; assets.claude.com |
+| SWE-bench FAIL_TO_PASS / PASS_TO_PASS | arXiv:2310.06770 |
+| Pseudo-tested methods: Niedermayr et al. 2016 (arXiv:1611.07163); Vera-Pérez et al. EMSE 2019 (arXiv:1807.05030) | ar5iv |
+| Coverage vs effectiveness: Inozemtseva & Holmes, ICSE 2014 | cs.ubc.ca |
+| Flaky tests: Luo et al., FSE 2014; TestGen-LLM five runs (arXiv:2402.09171) | huang.isis.vanderbilt.edu; arxiv.org |
+| Clopper–Pearson exact bound recommended over Wilson for guaranteed coverage (via Thulin, arXiv:1303.1288) | ar5iv |
+| Non-compensatory aggregation (EU JRC composite indicators, step 7); Graydon & Holloway NASA TM-2016-219195 | knowledge-for-policy.ec.europa.eu; ntrs.nasa.gov |
+| Held-out tests add little over an LLM judge in EvilGenie (arXiv:2511.21654); correlated failures of independent versions (Knight & Leveson 1986, summary only) | arxiv.org; kth.se |
+| Licences: in-toto Apache-2.0; SLSA and TUF Community Specification License 1.0; STPA handbook © Leveson & Thomas | see docs/research-and-licensing.md |
+
 ## Verified 2026-11-24 / 2026-11-25
 
 | Claim | Source |
@@ -53,6 +105,5 @@ Anything not listed here is `[UNVERIFIED]` and must be checked before you rely o
 | Whether Codex runs hooks inside or outside its sandbox (matters for what a hook can touch) | Codex docs / your admin |
 | Org-level "require actions pinned to a full-length commit SHA" policy availability | Your org's Settings → Actions page |
 | Licenses/current versions of pip-audit, OSV-Scanner, CycloneDX tools, oletools, Whisper-family models | Each project's repo/registry on the day you adopt it (`$oss-supply-chain`) |
-| Workday / time-and-attendance export formats and fields | Your HR systems owner |
 | Any model's license and current version | the model card on the hub, on the day you choose it |
 | FDA Computer Software Assurance guidance: current status | fda.gov guidance search "Computer Software Assurance" |

@@ -1,6 +1,6 @@
 ## What and why
 
-<!-- One paragraph. Link the delivery folder: docs/delivery/<feature>/ -->
+<!-- One paragraph. Paste the output of `gate.py report` below (agentjig evidence ledger). -->
 
 - Feature / stage: <feature> · stage 6 (build) · slice <name>
 - REQs covered: REQ-___, REQ-___

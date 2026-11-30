@@ -1,7 +1,7 @@
 # Contributing to agentjig
 
-Thanks for helping. agentjig exists for people who ship software where mistakes are expensive:
-regulated, locked-down, and audited environments. Contributions are held to the same bar the
+Thanks for helping. agentjig exists for teams that want AI-built software to be production-ready: web services,
+SaaS, internal tools, CLIs and data pipelines, including regulated and locked-down environments. Contributions are held to the same bar the
 kit asks of its users.
 
 ## Ground rules
@@ -15,7 +15,7 @@ kit asks of its users.
    to see that test fail. The lint has a seeded-defect self-test. Keep it at 100%.
 4. **Guard rules come in pairs:** commands that must be **blocked**, and look-alikes that must
    stay **allowed**. A guard that blocks normal work gets uninstalled.
-5. **Small, readable, stdlib-only tools.** No new dependencies in `guard/` or `tools/`.
+5. **Small, readable, stdlib-only tools.** No new dependencies in `plugins/agentjig-guard/` or `tools/`.
    Anything that runs on a user's machine must be reviewable in minutes.
 
 ## Development
@@ -25,6 +25,7 @@ python tools/check_kit.py              # structure, forbidden components, secret
 python tools/check_kit.py --self-test  # each lint check proven able to fail
 python tools/test_guard.py             # guard: blocks, allows, fail-closed, audit redaction
 python tools/test_intake.py            # extractor: safety, correctness, no data rows
+python tools/test_hw_probe.py          # hardware probe: sizing, catalog, recommendations
 ```
 
 Python 3.11+ and git are required. CI runs the same on Windows and Linux, plus a Windows
@@ -32,16 +33,17 @@ end-to-end test of the installed hook through PowerShell and cmd.
 
 ## Adding a skill
 
-- Put it in the right pack: `plugins/agentjig/` (core, domain-neutral),
-  `plugins/agentjig-microsoft365/`, or `plugins/agentjig-manufacturing/`. Propose a new pack in an issue first.
+- Skills go in `plugins/agentjig/skills/` and stay domain-neutral. Propose a new plugin in an issue first.
 - `skills/<name>/SKILL.md` with `name` (matching the folder) and a `description` that says
   **when to use it and when not to**. Keep the body under 500 lines; put depth in `references/`.
 - Optional `references/`, `assets/` (templates) and `scripts/` (stdlib Python, with tests in `tools/`).
 
 ## Adding an agent
 
-`agents/<core|manufacturing>/<name>.toml` with `name`, `description` and `developer_instructions`.
-Give it one lane, say what it must **not** do, and define its output format.
+`agents/core/<name>.toml` with `name`, `description` and `developer_instructions`.
+Give it one lane, say what it must **not** do, and define its output format. Then run
+`python tools/build_agents.py` to regenerate `plugins/agentjig/agents/<name>.md` for Claude Code;
+`check_kit.py` fails if the generated files are stale.
 
 ## Pull requests
 
@@ -51,7 +53,7 @@ Give it one lane, say what it must **not** do, and define its output format.
 
 ## Releases (maintainers)
 
-Bump `version` in every `plugins/*/plugin.json`, move `[Unreleased]` to a version section in
+Bump `version` in every `plugins/*/.codex-plugin/plugin.json` and `plugins/*/.claude-plugin/plugin.json`, move `[Unreleased]` to a version section in
 `CHANGELOG.md`, merge, then push a tag `vX.Y.Z`. The release workflow re-runs the checks and
 publishes the zip, its SHA-256 and the notes.
 

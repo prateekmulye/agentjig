@@ -10,7 +10,7 @@
 
 ## Options
 
-| Option | How | Needs approval | Failure modes | Cost to reverse | Cloud migration path |
+| Option | How | Needs approval | Failure modes | Cost to reverse | Migration path |
 |---|---|---|---|---|---|
 | A | | | | | |
 | B | | | | | |
@@ -26,4 +26,4 @@
 
 ## Revisit when
 
-<Concrete trigger, e.g. "Entra app registration approved".>
+<Concrete trigger, e.g. "managed database service approved", "load exceeds 100 requests/s".>

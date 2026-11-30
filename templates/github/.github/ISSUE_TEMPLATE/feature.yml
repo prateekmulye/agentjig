@@ -1,5 +1,5 @@
 name: Feature (delivery-loop intake)
-description: A new capability. Becomes docs/delivery/<feature>/brief.md
+description: A new capability. Becomes .agentjig/features/<feature>/brief.md
 labels: ["feature", "stage-0"]
 body:
   - type: textarea
@@ -12,12 +12,12 @@ body:
     id: metric
     attributes:
       label: Success metric and how we'll measure the baseline
-      placeholder: "Scheduler data-prep hours/week; baseline from a 2-week time log"
+      placeholder: "Minutes per support ticket on data lookup; baseline from a 2-week time log"
     validations: { required: true }
   - type: textarea
     id: constraints
     attributes:
-      label: Constraints (data, approvals, GxP, users, devices)
+      label: Constraints (data, approvals, regulation, users, devices)
   - type: textarea
     id: out_of_scope
     attributes:

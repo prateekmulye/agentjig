@@ -8,7 +8,7 @@
 param(
   [string]$SkillsDest = (Join-Path $HOME ".agents\skills"),
   [string]$CodexHome  = $(if ($env:CODEX_HOME) { $env:CODEX_HOME } else { Join-Path $HOME ".codex" }),
-  [string[]]$Packs    = @("agentjig", "agentjig-microsoft365", "agentjig-manufacturing"),
+  [string[]]$Packs    = @("agentjig"),
   [switch]$Guard,
   [switch]$ReplaceHooks,          # replace an existing hooks.json (after backing it up)
   [string]$Python,                # python command for the hook: "py -3" (default if available) or a path WITHOUT spaces
@@ -95,16 +95,16 @@ if ($Guard) {
   $guardPath = Join-Path $hooksDir "agentjig_guard.py"
   Backup-IfPresent $guardPath
   if ($PSCmdlet.ShouldProcess($guardPath, "Copy guard")) {
-    Copy-Item -LiteralPath (Join-Path $root "guard\agentjig_guard.py") -Destination $guardPath
+    Copy-Item -LiteralPath (Join-Path $root "plugins\agentjig-guard\scripts\agentjig_guard.py") -Destination $guardPath
     Write-Host "guard  -> $guardPath"
   }
   $allow = Join-Path $hooksDir "agentjig_guard.allow.json"
   if (-not (Test-Path -LiteralPath $allow) -and $PSCmdlet.ShouldProcess($allow, "Create allowlist from example")) {
-    Copy-Item -LiteralPath (Join-Path $root "guard\agentjig_guard.allow.example.json") -Destination $allow
+    Copy-Item -LiteralPath (Join-Path $root "plugins\agentjig-guard\agentjig_guard.allow.example.json") -Destination $allow
     Write-Host "allow  -> $allow  (EDIT IT: your org, package mirror, approved packages)"
   }
 
-  $tpl = Get-Content -Raw -LiteralPath (Join-Path $root "guard\hooks.template.json") | ConvertFrom-Json
+  $tpl = Get-Content -Raw -LiteralPath (Join-Path $root "plugins\agentjig-guard\codex-hooks.template.json") | ConvertFrom-Json
   foreach ($evt in $tpl.hooks.PSObject.Properties) {
     foreach ($group in $evt.Value) {
       foreach ($h in $group.hooks) {
@@ -127,14 +127,14 @@ if ($Guard) {
   Write-Host "`nGuard installed. Next:"
   Write-Host "  1. In Codex, open /hooks (CLI) or Settings > Hooks (app) and REVIEW + TRUST the agentjig guard hooks."
   Write-Host "  2. Prove it runs: ask Codex to run 'curl -k https://example.com'. It must be BLOCKED, and a new line"
-  Write-Host "     must appear in $(Join-Path $hooksDir 'audit'). If not, the guard is NOT active; see docs/getting-started/github-org-setup.md."
+  Write-Host "     must appear in $(Join-Path $(if ($env:AGENTJIG_HOME) { $env:AGENTJIG_HOME } else { Join-Path $HOME '.agentjig' }) 'audit'). If not, the guard is NOT active; see docs/getting-started/github-org-setup.md."
 }
 
 if (-not $NoProbe -and -not $WhatIfPreference) {
   $py = if (Get-Command py -ErrorAction SilentlyContinue) { @("py", "-3") } elseif (Get-Command python -ErrorAction SilentlyContinue) { @("python") } else { $null }
   if ($py) {
     Write-Host "`n--- Local model fit for this machine (read-only; nothing is downloaded) ---"
-    & $py[0] @($py | Select-Object -Skip 1) (Join-Path $root "tools\hw_probe.py")
+    & $py[0] @($py | Select-Object -Skip 1) (Join-Path $root "plugins\agentjig\skills\local-models\scripts\hw_probe.py")
   }
 }
 

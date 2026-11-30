@@ -1,10 +1,10 @@
-"""Tests for tools/hw_probe.py with synthetic machines and a synthetic catalog. Run: python tools/test_hw_probe.py"""
+"""Tests for the local-models hw_probe.py with synthetic machines and a synthetic catalog. Run: python tools/test_hw_probe.py"""
 import json
 import sys
 import unittest
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
+HERE = Path(__file__).resolve().parent.parent / "plugins" / "agentjig" / "skills" / "local-models" / "scripts"
 sys.path.insert(0, str(HERE))
 import hw_probe as hp  # noqa: E402
 

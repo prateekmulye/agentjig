@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="300" viewBox="0 0 1200 300" role="img" aria-labelledby="t d">
   <title id="t">agentjig</title>
-  <desc id="d">The jig for AI coding agents: production-grade delivery for locked-down, regulated teams.</desc>
+  <desc id="d">The jig for AI coding agents: evidence, not promises, before &quot;done&quot;.</desc>
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#0b1f33"/>
@@ -29,24 +29,24 @@
   <text x="246" y="122" fill="#ffffff" font-family="Segoe UI, system-ui, -apple-system, Helvetica, Arial, sans-serif"
         font-size="56" font-weight="700" letter-spacing="-1">agentjig</text>
   <text x="248" y="164" fill="#c9dcec" font-family="Segoe UI, system-ui, -apple-system, Helvetica, Arial, sans-serif"
-        font-size="21">The jig for AI coding agents: production-grade delivery for locked-down, regulated teams.</text>
+        font-size="21">The jig for AI coding agents: evidence, not promises, before &quot;done&quot;.</text>
 
   <g font-family="Segoe UI, system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="15" font-weight="600">
     <g transform="translate(248 196)">
       <rect width="196" height="34" rx="17" fill="#ffffff" fill-opacity="0.08" stroke="#5fb3e6" stroke-opacity="0.6"/>
-      <text x="98" y="22" fill="#e6f2fb" text-anchor="middle">Gated delivery loop</text>
+      <text x="98" y="22" fill="#e6f2fb" text-anchor="middle">Evidence ledger</text>
     </g>
     <g transform="translate(456 196)">
       <rect width="174" height="34" rx="17" fill="#ffffff" fill-opacity="0.08" stroke="#5fb3e6" stroke-opacity="0.6"/>
-      <text x="87" y="22" fill="#e6f2fb" text-anchor="middle">Stop-the-line guard</text>
+      <text x="87" y="22" fill="#e6f2fb" text-anchor="middle">Stop-hook gates</text>
     </g>
     <g transform="translate(642 196)">
       <rect width="196" height="34" rx="17" fill="#ffffff" fill-opacity="0.08" stroke="#5fb3e6" stroke-opacity="0.6"/>
-      <text x="98" y="22" fill="#e6f2fb" text-anchor="middle">Human-in-control AI</text>
+      <text x="98" y="22" fill="#e6f2fb" text-anchor="middle">People waive, not AI</text>
     </g>
     <g transform="translate(850 196)">
       <rect width="250" height="34" rx="17" fill="url(#ember)" fill-opacity="0.18" stroke="#ffb347" stroke-opacity="0.8"/>
-      <text x="125" y="22" fill="#ffe2c2" text-anchor="middle">14 skills · 13 agents · 3 packs</text>
+      <text x="125" y="22" fill="#ffe2c2" text-anchor="middle">Claude Code + Codex</text>
     </g>
   </g>
 </svg>

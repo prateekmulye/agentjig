@@ -11,7 +11,7 @@ Do:
 4. E2E for user flows (Playwright if a web UI exists and it is approved; otherwise a scripted manual test with screenshots).
 5. Mutation spot-check: break the 3 most important guards temporarily, confirm a test fails, revert, and confirm the tree is clean.
 6. Performance smoke against the budget in requirements.md. Basic accessibility: labels, contrast, keyboard.
-7. Write docs/delivery/<feature>/test-report.md: results by level with the exact commands, the REQ to test to result table, the mutation results, the perf numbers with n, and the gaps.
+7. Write .agentjig/features/<feature>/test-report.md: results by level with the exact commands, the REQ to test to result table, the mutation results, the perf numbers with n, and the gaps.
 
 An environment failure (proxy, missing tool) is reported as BLOCKED, never as a product failure. Never mark a REQ as passing without a test that would fail if it broke.
 """
