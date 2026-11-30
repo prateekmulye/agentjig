@@ -761,12 +761,15 @@ def check_command(cmd: str, cwd: str, pol: dict) -> list[str]:
         seal_ref = re.search(r"(?i)(refs[\\/])?notes[\\/]agentjig|--ref[=\s]+[\"']?(refs/notes/)?agentjig\b|"
                              r"notesref\s*=\s*[\"']?(refs/notes/)?agentjig\b", s)
         # options are disjoint (a -C/-c value can't start with "-"), so matching stays linear (CodeQL py/redos)
-        notes_write = re.search(r"(?i)\bgit\b(?:\s+(?:-[Cc]\s+[^\s-]\S*|-[\w-]+(?:=\S*)?))*\s+notes\b(\s+--ref[=\s]+\S+)?"
+        notes_write = re.search(r"(?i)\bgit(\.exe)?\b[\"']?(?:\s+(?:-[Cc]\s+[^\s-]\S*|-[\w-]+(?:=\S*)?))*\s+notes\b(\s+--ref[=\s]+\S+)?"
                                 r"\s+(add|append|copy|edit|merge|remove|prune|get-ref)\b", s)
         ref_write = re.search(r"(?i)\b(update-ref|symbolic-ref|fast-import)\b|(^|\s)(?!\+?refs/notes/agentjig:)\+?\S+:\+?refs/notes/agentjig\b|"
                               r"\bfetch\b(\s+-\S+)*\s+(?!origin\b)[^\s-]\S*\s+.*:\+?refs/notes/agentjig\b", s) \
             or (WRITE_VERBS.search(s) and re.search(r"(?i)\.git[\\/](refs[\\/]notes|packed-refs)", s))
-        if re.search(r"(?i)\S*:\+?refs/notes/\S*\*", s) or re.search(r"(?i)\bfast-import\b", s) or (
+        # same disjoint-option prefix as notes_write, so `git -C repo fast-import` matches and a commit message doesn't
+        # -C/-c values may be quoted with spaces ("my dir"); a quoted value can't contain its own quote, so still linear
+        git_fast_import = re.search(r"(?i)\bgit-fast-import\b|\bgit(\.exe)?\b[\"']?(?:\s+(?:-[Cc]\s+(?:\"[^\"]*\"|'[^']*'|[^\s\"'-]\S*)|-[\w-]+(?:=\S*)?))*\s+fast-import\b", s)
+        if re.search(r"(?i)\S*:\+?refs/notes/\S*\*", s) or git_fast_import or (
                 WRITE_VERBS.search(s) and re.search(r"(?i)\.git[\\/](refs[\\/]notes|packed-refs)", s)):
             reasons.append("writing agentjig seals directly is not allowed; `gate.py seal` writes them")
         if seal_ref and (notes_write or ref_write):
@@ -829,7 +832,7 @@ def touches_own_files(text: str) -> bool:
     return any(o and o in t for o in _own_paths())
 
 
-def check_patch(patch: str, pol: dict) -> list[str]:
+def check_patch(patch: str, pol: dict, cwd: str | None = None) -> list[str]:
     reasons, current, ext = [], None, ""
     for line in patch.splitlines():
         m = re.match(r"^\*\*\* (Add|Update|Delete) File: (.+)$|^\*\*\* Move to: (.+)$", line)
@@ -838,10 +841,12 @@ def check_patch(patch: str, pol: dict) -> list[str]:
             current = posixpath.normpath(current.replace("\\", "/"))  # x.md/../evidence.json -> evidence.json
             ext = Path(current).suffix.lower()
             try:
-                resolved = str(Path(current).expanduser().resolve())
+                p = Path(current).expanduser()
+                resolved = str((p if p.is_absolute() or not cwd else Path(cwd) / p).resolve())
             except OSError:
                 resolved = current
-            if PROTECTED.search(current.replace("\\", "/")) or PROTECTED.search("/" + current) or touches_own_files(current) or touches_own_files(resolved):
+            if (PROTECTED.search(current.replace("\\", "/")) or PROTECTED.search("/" + current)
+                    or PROTECTED.search(resolved.replace("\\", "/")) or touches_own_files(current) or touches_own_files(resolved)):
                 reasons.append(f"editing '{current}' (guard/hooks/Codex config) is a human action")
             if path_match(current, pol["blocked_paths"]):
                 reasons.append(f"'{current}' is in a blocked path")
@@ -879,12 +884,13 @@ def deny_pretool(reason: str) -> dict:
 
 
 def command_text(ti) -> str | None:
-    if isinstance(ti, dict) and "file_path" in ti and "command" not in ti:
+    path = (ti.get("file_path") or ti.get("notebook_path")) if isinstance(ti, dict) else None
+    if path and "command" not in ti:
         # Claude Code Edit / Write / MultiEdit / NotebookEdit: express the change as a patch the checker understands
         chunks = [ti.get("content"), ti.get("new_string"), ti.get("new_source")]
         chunks += [e.get("new_string") for e in ti.get("edits") or [] if isinstance(e, dict)]
         added = "\n".join(f"+{line}" for c in chunks if isinstance(c, str) for line in c.splitlines())
-        return f"*** Begin Patch\n*** Update File: {ti['file_path']}\n{added}\n*** End Patch\n"
+        return f"*** Begin Patch\n*** Update File: {path}\n{added}\n*** End Patch\n"
     cmd = ti.get("command") if isinstance(ti, dict) else None
     if isinstance(cmd, list):
         return " ".join(f'"{c}"' if " " in str(c) else str(c) for c in cmd)
@@ -916,7 +922,7 @@ def handle(event: dict) -> tuple[dict | str | None, str, list[str]]:
             reasons = [f"could not read the {tool or 'tool'} input (fail-closed)"]
             return deny_pretool("agentjig guard: " + reasons[0]), "deny", reasons
         is_patch = tool in ("apply_patch", "Edit", "Write", "MultiEdit", "NotebookEdit") or cmd.lstrip().startswith("*** Begin Patch")
-        reasons = check_patch(cmd, pol) if is_patch else check_command(cmd, cwd, pol)
+        reasons = check_patch(cmd, pol, cwd) if is_patch else check_command(cmd, cwd, pol)
         if reasons:
             msg = "agentjig guard blocked this: " + "; ".join(reasons) + \
                   ". If it's genuinely needed, explain why to the user; only they can approve it and update the allowlist."

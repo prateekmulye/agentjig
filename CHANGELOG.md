@@ -5,7 +5,25 @@ versioning: [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.3.0-beta.2] - 2026-11-30
+
+### Added
+- GitHub Copilot and Cursor install presets: `install_skills.py --agent copilot` (`~/.copilot/skills`, or
+  `.github/skills` with `--project`) and `--agent cursor` (`~/.cursor/skills`, or `.cursor/skills`). Folder names
+  from each vendor's docs (see `docs/sources.md`). Neither tool gets agentjig's Stop hook yet, so the installer
+  prints the `AGENTS.md` lines that make the agent run `gate.py status` before it says "done". New
+  `tools/test_install.py`.
+
 ### Fixed
+- Guard launcher: a crashed guard (any exit other than 0 or 2) now denies `PreToolUse` instead of letting the tool
+  run, and Python gets `PYTHONUTF8=1` so non-ASCII input can't crash it on Windows. `NotebookEdit` (`notebook_path`)
+  is checked instead of always denied. `fast-import` is denied only when git runs it, not when a commit message or
+  grep mentions it. Patched paths are also checked after resolving symlinks, against the event's working directory.
+- Docs: regulated-software scopes Part 11 to FDA predicate rules and lists EU frames per product type; the
+  local-models probe path, the delivery-artifact folder and the allowlist fallback are stated precisely.
+- Guard: `install.ps1` and the guard's docstring pointed at `<codex home>/hooks/audit`; the audit log is in
+  `$AGENTJIG_HOME/audit` (default `~/.agentjig/audit`). CI: the Windows hook test now calls `cmd` the way hook
+  runners do (it had passed a mangled command and was hidden by the old 15-minute timeout).
 - Reliability score: a SIGTERM during the mutation stage left a mutant in your source file (the signal handler
   covered only the base run). It now covers the whole run and Ctrl-C too, and git can't be killed mid-checkout:
   it runs in its own process group, the score waits for a checkout in progress, and the clean-checkout check uses

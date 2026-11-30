@@ -47,7 +47,7 @@ PROFILES = {
 OPTIONAL = ["lint", "typecheck", "audit"]  # required only when a command is configured for them
 NOTES_REF = "refs/notes/agentjig"
 PREDICATE = "https://github.com/prateekmulye/agentjig/gates/v1"
-VERSION = "0.3.0-beta.1"
+VERSION = "0.3.0-beta.2"
 DOUBTS = {  # the reason to doubt "production-ready" that each gate eliminates
     "tests": "the code does not do what its tests say",
     "mutation": "the tests would not notice a broken line",

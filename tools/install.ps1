@@ -98,10 +98,17 @@ if ($Guard) {
     Copy-Item -LiteralPath (Join-Path $root "plugins\agentjig-guard\scripts\agentjig_guard.py") -Destination $guardPath
     Write-Host "guard  -> $guardPath"
   }
+  # same order the guard uses: $AGENTJIG_HOME\guard.allow.json wins over the legacy file next to the guard
+  $home2 = if ($env:AGENTJIG_HOME) { $env:AGENTJIG_HOME } else { Join-Path $HOME ".agentjig" }
+  $shared = Join-Path $home2 "guard.allow.json"
   $allow = Join-Path $hooksDir "agentjig_guard.allow.json"
-  if (-not (Test-Path -LiteralPath $allow) -and $PSCmdlet.ShouldProcess($allow, "Create allowlist from example")) {
+  if (Test-Path -LiteralPath $shared) {
+    Write-Host "allow  -> $shared  (already in force; edit this one)"
+  } elseif (-not (Test-Path -LiteralPath $allow) -and $PSCmdlet.ShouldProcess($allow, "Create allowlist from example")) {
     Copy-Item -LiteralPath (Join-Path $root "plugins\agentjig-guard\agentjig_guard.allow.example.json") -Destination $allow
     Write-Host "allow  -> $allow  (EDIT IT: your org, package mirror, approved packages)"
+  } else {
+    Write-Host "allow  -> $allow  (in force)"
   }
 
   $tpl = Get-Content -Raw -LiteralPath (Join-Path $root "plugins\agentjig-guard\codex-hooks.template.json") | ConvertFrom-Json

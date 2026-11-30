@@ -89,7 +89,10 @@ Anything not listed here is `[UNVERIFIED]` and must be checked before you rely o
 |---|---|
 | Model entries with `"verified": false` (e.g. qwen3-32b, devstral-small-2, granite4.1-30b licenses) and `vllm_supported: null` | The model card / vLLM supported-models list before use |
 | Memory sizing in `hw_probe.py` (weights × 1.2 + KV) is a heuristic | Measure on the target machine |
-| Skills folder per tool: Claude Code `~/.claude/skills` / `.claude/skills`; Copilot `.github/skills`; others vary (Gemini CLI, Cursor, OpenCode sources conflict) | Each vendor's current docs; use `install_skills.py --dest` when unsure |
+| Skills folder per tool: Claude Code `~/.claude/skills` / `.claude/skills`; others vary (Gemini CLI, OpenCode): use `install_skills.py --dest` when unsure | Each vendor's current docs |
+| Copilot skills: project `.github/skills`, `.claude/skills` or `.agents/skills`; personal `~/.copilot/skills` or `~/.agents/skills`; surfaces: Copilot CLI, cloud agent and code review, agent mode in VS Code, Visual Studio and JetBrains; "supported locations depend on the surface" | docs.github.com/en/copilot/concepts/agents/about-agent-skills (2026-11-30) |
+| Cursor skills: project `.agents/skills`, `.cursor/skills`; user `~/.agents/skills`, `~/.cursor/skills`; also loads `.claude/skills`, `.codex/skills`, `~/.claude/skills`, `~/.codex/skills`; only `~/.cursor/skills` syncs to Cloud Agents | cursor.com/docs/skills (2026-11-30) |
+| Cursor reads `AGENTS.md` in the project root and subdirectories | cursor.com/docs/context/rules (2026-11-30) |
 | SharePoint list view threshold (5,000) and other list limits | Microsoft Learn: "SharePoint limits" |
 | Which Power Platform connectors are standard vs premium (SharePoint, Teams, Excel Online/Office Scripts) | Microsoft Learn connector reference ("Premium" badge) + your tenant |
 | Power Apps code apps: availability, licensing | Microsoft Learn: Power Apps code apps |

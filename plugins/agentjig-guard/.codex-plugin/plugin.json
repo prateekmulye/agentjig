@@ -1,6 +1,6 @@
 {
   "name": "agentjig-guard",
-  "version": "0.3.0-beta.1",
+  "version": "0.3.0-beta.2",
   "license": "MIT",
   "description": "Opt-in guardrail hook for AI coding agents: blocks TLS bypass, pushes/downloads/packages outside your allowlist, secrets or raw data in commits, destructive deletes and edits to its own config; fail-closed; redacted local audit log. A guardrail, not an enforcement boundary.",
   "author": {

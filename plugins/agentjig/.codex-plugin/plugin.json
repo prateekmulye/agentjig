@@ -1,6 +1,6 @@
 {
   "name": "agentjig",
-  "version": "0.3.0-beta.1",
+  "version": "0.3.0-beta.2",
   "license": "MIT",
   "description": "Production-readiness gates for AI coding agents, built on Superpowers and Ponytail: a gated delivery loop, offline knowledge intake, enterprise guardrails, open-source supply-chain checks, regulated-software practice, build-verify, and delivery evidence.",
   "author": {

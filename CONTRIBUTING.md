@@ -25,6 +25,7 @@ python tools/check_kit.py              # structure, forbidden components, secret
 python tools/check_kit.py --self-test  # each lint check proven able to fail
 python tools/test_guard.py             # guard: blocks, allows, fail-closed, audit redaction
 python tools/test_intake.py            # extractor: safety, correctness, no data rows
+python tools/test_install.py           # skill installer: per-tool folders, backups, gate note
 python tools/test_hw_probe.py          # hardware probe: sizing, catalog, recommendations
 python tools/test_gate.py              # production gates: ledger, staleness, mutation, Stop hook
 python tools/test_score.py             # reliability score: fail-to-pass, tampering, mutation, statistics

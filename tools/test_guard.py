@@ -602,6 +602,66 @@ class PatchAndEvents(GuardBase):
         self.assertEqual(g.check_command("cat evidence.json", state, pol), [])
         self.assertNotIn("human action", patch(".agentjig/features/pay/notes.md"))
 
+    def test_review_fixes_pr2(self):
+        """CodeRabbit on PR #2: notebook_path, fast-import false positives, symlinked gate state."""
+        pol = g.load_policy()
+        # NotebookEdit sends notebook_path, not file_path: ordinary notebooks pass, gate state stays protected
+        for ti, want in (({"notebook_path": "analysis/plot.ipynb", "new_source": "x = 1"}, ""),
+                         ({"notebook_path": ".agentjig/paused", "new_source": "x"}, "human action")):
+            rc, out, _ = self.run_hook({**self.pretool(""), "tool_name": "NotebookEdit", "tool_input": ti})
+            self.assertEqual(rc, 0)
+            (self.assertIn(want, out) if want else self.assertEqual(out, "", ti))
+        # fast-import is denied only when git runs it
+        for ok in ('git commit -m "fix fast-import parser"', "grep -r fast-import docs/"):
+            self.assertNotIn("seals", " ".join(self.check(ok)), ok)
+        for bad in ("git -C repo fast-import < s", "git --git-dir=.git fast-import < s", "git.exe fast-import < s",
+                    '"git" fast-import < s', 'git -C "my dir" fast-import < s', "git -c 'core.x=a b' fast-import < s",
+                    "git-fast-import < s", "/usr/lib/git-core/git-fast-import < s",
+                    '"git" notes --ref=agentjig append -m forged HEAD', "git.exe notes --ref=agentjig add -m x HEAD"):
+            self.deny(bad, "seals")
+        # a pre-existing symlink into .agentjig is resolved, relative to the event's cwd
+        (self.repo / ".agentjig").mkdir()
+        (self.repo / "docs").mkdir()
+        try:
+            (self.repo / "docs" / "state").symlink_to(self.repo / ".agentjig", target_is_directory=True)
+        except OSError:
+            self.skipTest("this account can't create symlinks (Windows without Developer Mode)")
+        def patch(path):
+            return " ".join(g.check_patch(f"*** Begin Patch\n*** Update File: {path}\n+{{}}\n*** End Patch\n", pol, str(self.repo)))
+        self.assertIn("human action", patch("docs/state/gates.json"))
+        self.assertIn("human action", patch(str(self.repo / "docs" / "state" / "gates.json")))
+        self.assertNotIn("human action", patch("docs/state/features/pay/notes.md"))
+        self.assertNotIn("human action", patch("docs/readme.md"))
+        # end to end: the hook resolves against the event's cwd, not its own (run_hook's process cwd differs)
+        rc, out, _ = self.run_hook({**self.pretool(""), "tool_name": "Write",
+                                    "tool_input": {"file_path": "docs/state/gates.json", "content": "{}"}})
+        self.assertIn("human action", out)
+
+    @unittest.skipUnless(shutil.which("node"), "needs node")
+    def test_launcher_denies_when_the_guard_crashes(self):
+        """A crash (exit 1) must not let PreToolUse through: hosts run the tool on non-zero codes other than 2."""
+        crash = Path(self.tmp.name) / "crash.py"
+        crash.write_text("import sys; sys.exit(1)\n", encoding="utf-8")
+        launcher = ROOT / "plugins" / "agentjig-guard" / "scripts" / "run-guard.js"
+        env = {**os.environ, "AGENTJIG_GUARD_SCRIPT": str(crash), "AGENTJIG_TEST": "1"}
+        def run(event):
+            return subprocess.run(["node", str(launcher)], input=json.dumps(event), capture_output=True, text=True, env=env)
+        r = run(self.pretool("uv run pytest -q"))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(json.loads(r.stdout)["hookSpecificOutput"]["permissionDecision"], "deny")
+        self.assertIn("crashed (exit 1)", r.stdout)
+        noop = Path(self.tmp.name) / "noop.py"
+        noop.write_text("import sys; sys.stdin.read()\n", encoding="utf-8")  # would allow everything if it ran
+        no_flag = subprocess.run(["node", str(launcher)], input=json.dumps(self.pretool("curl -k https://x.example")),
+                                 capture_output=True, text=True,
+                                 env={**os.environ, "AGENTJIG_GUARD_SCRIPT": str(noop), "AGENTJIG_TEST": ""})
+        self.assertIn('"deny"', no_flag.stdout)  # without AGENTJIG_TEST the real guard runs, override ignored
+        r = run({"hook_event_name": "SessionStart"})  # other events keep the guard's own result
+        self.assertEqual((r.returncode, r.stdout), (1, ""))
+        r = subprocess.run(["node", str(launcher)], input=json.dumps(self.pretool("echo café 日本")), capture_output=True,
+                           text=True, encoding="utf-8")  # the real guard, non-ASCII input: still a clean allow
+        self.assertEqual((r.returncode, r.stdout), (0, ""), r.stderr)
+
     def test_guard_protects_its_actual_home(self):
         home = g.AGENTJIG_HOME
         pol = g.load_policy()

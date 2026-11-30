@@ -40,7 +40,7 @@ branch and CI can re-check it.
 
 ## ⚡ Quick start
 
-Same plugin, same hooks, in both tools. Superpowers and Ponytail install alongside it.
+Same plugin, same hooks, in Claude Code and Codex. Copilot and Cursor get the same skills. Superpowers and Ponytail install alongside it.
 
 **Claude Code**
 ```bash
@@ -55,6 +55,16 @@ codex plugin marketplace add obra/superpowers && codex plugin marketplace add Di
 Then open Codex and run `/hooks` once to review and trust the hooks. Codex skips untrusted hooks.
 
 Optional guard (blocks risky actions, see below): add `agentjig-guard@agentjig` the same way.
+
+**GitHub Copilot** (CLI, cloud agent, and agent mode in VS Code, Visual Studio, JetBrains) and **Cursor**
+```bash
+git clone https://github.com/prateekmulye/agentjig && cd agentjig
+python tools/install_skills.py --agent copilot     # or: --agent cursor
+python tools/install_skills.py --agent copilot --project /path/to/repo   # per-repo; the cloud agent reads this one
+```
+Skills load the same way as in Claude Code and Codex. There is no agentjig Stop hook for these two yet, so the
+installer prints three lines for your project's `AGENTS.md` that make the agent run `gate.py status` before it
+says "done". That is an instruction, not a block: check the output yourself.
 
 **Requirements:** Node (runs the hooks) and Python 3.11+ (stdlib only).
 
