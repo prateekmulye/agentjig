@@ -1,6 +1,6 @@
 {
   "name": "agentjig",
-  "version": "0.3.0-beta.1",
+  "version": "0.3.0-beta.2",
   "description": "Production-readiness gates for AI coding agents, built on Superpowers (process) and Ponytail (minimalism): a 10-stage delivery loop with evidence at each stage, offline knowledge intake, enterprise guardrails, supply-chain checks, regulated-software practice and a local-model probe.",
   "license": "MIT",
   "author": {
