@@ -48,7 +48,7 @@ class Install(unittest.TestCase):
     def test_copilot_gets_the_gate_note_too(self):
         with tempfile.TemporaryDirectory() as d:
             _, out = self.run_main("--agent", "copilot", "--project", d, "--dry-run")
-            self.assertIn("prints READY", out)
+            self.assertIn('starts with "READY:"', out)
 
     def test_claude_gets_no_gate_note_because_its_stop_hook_does_the_job(self):
         with tempfile.TemporaryDirectory() as d:
@@ -69,6 +69,15 @@ class Install(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             self.run_main("--agent", "cursor", "--project", d, "--dry-run")
             self.assertFalse((Path(d) / ".cursor").exists())
+
+    def test_dry_run_never_moves_an_existing_skill(self):
+        with tempfile.TemporaryDirectory() as d:
+            old = Path(d) / ".cursor" / "skills" / "jig"
+            old.mkdir(parents=True)
+            (old / "SKILL.md").write_text("mine", encoding="utf-8")
+            self.run_main("--agent", "cursor", "--project", d, "--dry-run")
+            self.assertEqual((old / "SKILL.md").read_text(encoding="utf-8"), "mine")
+            self.assertFalse((Path(d) / ".cursor" / ".agentjig-backups").exists())
 
 
 if __name__ == "__main__":

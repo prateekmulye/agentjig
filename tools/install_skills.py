@@ -43,7 +43,8 @@ This tool has no agentjig Stop hook, so nothing blocks "done" automatically. Add
 (Copilot and Cursor both read it):
 
   Before you say a task is done, run `python "{gate}" status` and paste its output.
-  The task is done only when it prints READY. If gates are open, fix them or say which are open."""
+  The task is done only when its output starts with "READY:" ("NOT READY" means gates are open: fix them or say
+  which are open)."""
 
 
 def target_dir(agent: str | None, project: Path | None, dest: Path | None) -> Path:
