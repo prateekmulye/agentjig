@@ -95,7 +95,8 @@ and writes the same audit folder as below.
 
 Edit the allowlist (a human edits this, never the agent; repositories cannot widen it). The guard
 reads `%USERPROFILE%\.agentjig\guard.allow.json` if it exists; otherwise it reads the copy that
-`install.ps1` created next to the guard, `%USERPROFILE%\.codex\hooks\agentjig_guard.allow.json`.
+`install.ps1` created next to the guard, `%USERPROFILE%\.codex\hooks\agentjig_guard.allow.json` (installer-based Codex
+installs only: the plugin's guard doesn't read that file, so if you use both, keep the policy in `.agentjig`).
 Keep only one, so you always know which file is in force:
 
 ```json
@@ -116,6 +117,6 @@ If step 2 runs the command, the guard is not active: check that it's trusted in 
 
 ## 5. The working rhythm in GitHub
 
-- An issue (feature form) is stage 0 of the delivery loop. The `docs/delivery/<feature>/` folder holds the artifacts. Small PRs are stage 6. A tag plus GitHub Release (made by you) is stage 8.
+- An issue (feature form) is stage 0 of the delivery loop. The `.agentjig/features/<feature>/` folder holds the artifacts. Small PRs are stage 6. A tag plus GitHub Release (made by you) is stage 8.
 - Use a GitHub Project board with columns = loop stages. This is your **visible velocity**: count loops completed, PRs merged with verifier PASS, and REQs traced to tests.
 - Weekly: merge Dependabot PRs that pass CI (after the cooldown), and review the security alerts.

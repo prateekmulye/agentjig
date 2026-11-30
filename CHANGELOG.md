@@ -15,6 +15,12 @@ versioning: [SemVer](https://semver.org/).
   `tools/test_install.py`.
 
 ### Fixed
+- Guard launcher: a crashed guard (any exit other than 0 or 2) now denies `PreToolUse` instead of letting the tool
+  run, and Python gets `PYTHONUTF8=1` so non-ASCII input can't crash it on Windows. `NotebookEdit` (`notebook_path`)
+  is checked instead of always denied. `fast-import` is denied only when git runs it, not when a commit message or
+  grep mentions it. Patched paths are also checked after resolving symlinks, against the event's working directory.
+- Docs: regulated-software scopes Part 11 to FDA predicate rules and lists EU frames per product type; the
+  local-models probe path, the delivery-artifact folder and the allowlist fallback are stated precisely.
 - Guard: `install.ps1` and the guard's docstring pointed at `<codex home>/hooks/audit`; the audit log is in
   `$AGENTJIG_HOME/audit` (default `~/.agentjig/audit`). CI: the Windows hook test now calls `cmd` the way hook
   runners do (it had passed a mangled command and was hidden by the old 15-minute timeout).

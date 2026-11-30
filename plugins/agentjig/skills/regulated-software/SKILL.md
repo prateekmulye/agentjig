@@ -18,14 +18,17 @@ assume. Products and sites differ, even inside one company. Common frames (confi
 | Medical / in-vitro diagnostic devices | FDA QMSR (21 CFR 820) / ISO 13485 |
 | Drugs / APIs | FDA cGMP 21 CFR 210/211, ICH Q7/Q9/Q10 |
 | Food / food-contact | 21 CFR 117 and others |
-| Any of the above, in the EU | EU GMP incl. EudraLex Annex 11 (computerised systems) |
+| Medicinal products / APIs in the EU | EU GMP (EudraLex Vol. 4) incl. Annex 11 (computerised systems) |
+| Medical / IVD devices in the EU | EU MDR / IVDR with ISO 13485, not EU GMP (confirm with Compliance) |
+| Food in the EU | EU food law, not EU GMP: ask Compliance which rules apply |
 | Not product-regulated | Company QMS (often ISO 9001) |
 | Other regulated domain | Ask Compliance; record the frame they name and its source |
 
 Record the answer in the project's `AGENTS.md`. Then ask: *Does this system create or modify
 records required by that frame (a "predicate rule"), or records used to make quality decisions?*
 
-- **Yes → GxP.** Part 11 controls apply to those records. Validation is proportionate to risk.
+- **Yes → GxP.** Under an FDA frame, 21 CFR Part 11 applies to records that FDA predicate rules require; under
+  another frame, apply that frame's own electronic-records rule (e.g. EU Annex 11) and confirm with Compliance. Validation is proportionate to risk.
 - **No → non-GxP**, but still build the controls below. They're cheap now and expensive later.
 - **Unknown → treat as GxP.**
 

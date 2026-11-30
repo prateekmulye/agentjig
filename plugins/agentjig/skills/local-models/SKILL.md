@@ -7,6 +7,9 @@ description: Use when choosing, sizing, running or wiring open-weight models on 
 
 ## 1. Probe before you pick
 
+Run the probe from this skill's own folder (the one holding this `SKILL.md`; in a checkout of the kit it is
+`plugins/agentjig/skills/local-models/`), not from your project:
+
 ```bash
 python scripts/hw_probe.py                 # this machine: CPU/RAM/GPU/VRAM, runtimes found, fit per model, best pick per role
 python scripts/hw_probe.py --json me.json  # save it (attach to the model-approval request)
