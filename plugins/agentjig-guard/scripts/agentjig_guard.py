@@ -8,7 +8,7 @@ Events (see ../hooks/hooks.json; Codex user-level template: ../codex-hooks.templ
                     downloads/clones/pushes outside allowlisted hosts, unapproved packages, commits of
                     secrets/raw data, destructive deletes, security weakening, risky git config, and
                     changes to the guard, hooks or Codex configuration
-Every decision is appended to a local audit log (audit/YYYY-MM.jsonl next to this file).
+Every decision is appended to a local audit log ($AGENTJIG_HOME/audit/YYYY-MM.jsonl, default ~/.agentjig).
 
 Python 3.11+ standard library only. No network. PreToolUse fails CLOSED on internal error or when the
 guard's own time budget runs out.
