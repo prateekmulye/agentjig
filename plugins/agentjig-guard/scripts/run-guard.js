@@ -7,7 +7,8 @@
 const { spawnSync } = require("child_process");
 const path = require("path");
 
-const script = process.env.AGENTJIG_GUARD_SCRIPT || path.join(__dirname, "agentjig_guard.py");  // override: tests only
+// tests only: the override needs AGENTJIG_TEST=1 too, so a stray AGENTJIG_GUARD_SCRIPT can't swap the guard out
+const script = (process.env.AGENTJIG_TEST === "1" && process.env.AGENTJIG_GUARD_SCRIPT) || path.join(__dirname, "agentjig_guard.py");
 const input = require("fs").readFileSync(0);
 let event = "";
 try { event = JSON.parse(input.toString() || "{}").hook_event_name || ""; } catch { /* guard reports it */ }

@@ -767,7 +767,8 @@ def check_command(cmd: str, cwd: str, pol: dict) -> list[str]:
                               r"\bfetch\b(\s+-\S+)*\s+(?!origin\b)[^\s-]\S*\s+.*:\+?refs/notes/agentjig\b", s) \
             or (WRITE_VERBS.search(s) and re.search(r"(?i)\.git[\\/](refs[\\/]notes|packed-refs)", s))
         # same disjoint-option prefix as notes_write, so `git -C repo fast-import` matches and a commit message doesn't
-        git_fast_import = re.search(r"(?i)\bgit(\.exe)?\b[\"']?(?:\s+(?:-[Cc]\s+[^\s-]\S*|-[\w-]+(?:=\S*)?))*\s+fast-import\b", s)
+        # -C/-c values may be quoted with spaces ("my dir"); a quoted value can't contain its own quote, so still linear
+        git_fast_import = re.search(r"(?i)\bgit-fast-import\b|\bgit(\.exe)?\b[\"']?(?:\s+(?:-[Cc]\s+(?:\"[^\"]*\"|'[^']*'|[^\s\"'-]\S*)|-[\w-]+(?:=\S*)?))*\s+fast-import\b", s)
         if re.search(r"(?i)\S*:\+?refs/notes/\S*\*", s) or git_fast_import or (
                 WRITE_VERBS.search(s) and re.search(r"(?i)\.git[\\/](refs[\\/]notes|packed-refs)", s)):
             reasons.append("writing agentjig seals directly is not allowed; `gate.py seal` writes them")
