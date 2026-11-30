@@ -225,7 +225,7 @@ class Gates(GateBase):
 
 
 class Hardening(GateBase):
-    """Regression tests for the independent review's findings."""
+    """Mutation and evidence can't be faked: green baseline, no verdict on broken runs, staleness rules."""
     def setUp(self):
         super().setUp()
         self.gate("init", "pay", "--profile", "cli")
@@ -360,6 +360,19 @@ class ResearchMechanisms(GateBase):
         self.assertEqual(code, 124, out)
         self.assertLess(time.monotonic() - t, 20)
 
+    def test_a_failing_git_status_never_reads_as_clean(self):
+        # mock stands in for an old git that rejects --no-optional-locks (exit 129); it is not a result
+        sys.path.insert(0, str(GATE.parent))
+        import gate
+        real = gate.git
+        gate.git = lambda root, *a, **k: (129, "error: unknown option `no-optional-locks'")
+        try:
+            with self.assertRaises(SystemExit) as e:
+                gate.dirty_files(self.repo)
+        finally:
+            gate.git = real
+        self.assertIn("git status failed: error: unknown option", str(e.exception))
+
     def test_hanging_mutant_gives_no_verdict(self):
         self.configure(commands={"tests": f'"{sys.executable}" -m unittest -q'}, timeout=5)
         code, out = self.gate("mutate", "--file", "app.py", "--find", "    return amount", "--replace",
@@ -413,7 +426,7 @@ class ResearchMechanisms(GateBase):
         self.assertIn("1 accepted by a person", out)
 
 
-class RoundThree(GateBase):
+class ThreatModelAndJUnit(GateBase):
     def setUp(self):
         super().setUp()
         self.gate("init", "svc", "--profile", "service")
@@ -660,8 +673,8 @@ class SealVerify(SealHelpers):
         self.assertIn("no agentjig seal", out)
 
 
-class SecondReview(SealHelpers):
-    """Regression tests for the second independent review."""
+class SealTrust(SealHelpers):
+    """verify trusts nothing in a seal: gates from the profile, the whole chain, hostile notes fail closed."""
     UNITTEST = None
 
     def rev(self, r="HEAD"):
@@ -785,7 +798,7 @@ class SecondReview(SealHelpers):
         self.assertEqual(code, 0, out)
 
 
-class SecondReviewLocal(GateBase):
+class MutantSafety(GateBase):
     def setUp(self):
         super().setUp()
         self.gate("init", "pay", "--profile", "cli")
@@ -841,8 +854,8 @@ class SecondReviewLocal(GateBase):
         self.assertIn("unknown profile", out)
 
 
-class ThirdReview(SealHelpers):
-    """Regression tests for the third independent review and its mutation survivors."""
+class CiHelpers(SealHelpers):
+    """Helpers for CI re-run tests; no tests here, so subclasses don't run any twice."""
     def cmd(self):
         return ["--cmd", f'tests="{sys.executable}" -m unittest -q']
 
@@ -860,6 +873,9 @@ class ThirdReview(SealHelpers):
         r = subprocess.run([sys.executable, str(GATE), "verify", "--rerun", *args], cwd=clone, capture_output=True, text=True)
         return r.returncode, r.stdout + r.stderr
 
+
+class CiRerun(CiHelpers):
+    """CI re-runs take nothing from the repo: command, profile, policy and inputs come from the workflow."""
     # P1-1
     def test_ci_never_takes_the_test_command_from_the_repo(self):
         self.sealed()
@@ -982,7 +998,7 @@ class ThirdReview(SealHelpers):
         self.assertRegex(self.gate("status")[1], r"STALE\s+tests")
 
 
-class ThirdReviewLocal(GateBase):
+class OddInputs(GateBase):
     def setUp(self):
         super().setUp()
         self.gate("init", "svc", "--profile", "service")
@@ -1066,9 +1082,9 @@ class ThirdReviewLocal(GateBase):
         self.assertRegex(self.gate("stats")[1], r"tests\s+1\s+0")
 
 
-class FourthReview(ThirdReview):
-    """Regression tests for the fourth independent review and the interop rules."""
-    test_ci_never_takes_the_test_command_from_the_repo = None  # inherited tests run in ThirdReview already
+class CiSealsAndSecrets(CiHelpers):
+    """Seals for every profile verify in a fresh clone; secrets are found in any file; the interop rules."""
+    test_ci_never_takes_the_test_command_from_the_repo = None  # inherited tests run in CiRerun already
     test_ci_ignores_the_repos_own_test_script = None
     test_only_source_files_and_real_test_failures_count = None
     test_tracked_files_in_build_folders_are_inputs = None
@@ -1201,9 +1217,9 @@ class FourthReview(ThirdReview):
         self.assertEqual(hook(permission_mode="plan")["decision"], "block")  # plan mode can still run commands  # plan mode can still run commands
 
 
-class FifthReview(ThirdReview):
-    """Regression tests for the fifth independent review."""
-    for _n in [n for n in dir(ThirdReview) if n.startswith("test_")]:
+class CiStateAndPolicy(CiHelpers):
+    """CI rejects stateful suites and committed policy; the Stop hook follows the project, not the cwd."""
+    for _n in [n for n in dir(CiRerun) if n.startswith("test_")]:
         locals()[_n] = None
     del _n
 
@@ -1217,7 +1233,7 @@ class FifthReview(ThirdReview):
         subprocess.run(["git", "add", "-A"], cwd=self.repo)
         subprocess.run(["git", "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qm", "stateful"], cwd=self.repo)
         st = json.loads(self.note("HEAD~1"))
-        FourthReview.forge_onto_head(self, st)
+        CiSealsAndSecrets.forge_onto_head(self, st)
         code, out = self.gate("verify", "--rerun", *self.cmd())
         self.assertEqual(code, 1, out)
 

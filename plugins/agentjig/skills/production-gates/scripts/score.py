@@ -25,6 +25,8 @@ from __future__ import annotations
 import argparse
 import atexit
 import ast
+import base64
+import hashlib
 import json
 import math
 import re
@@ -184,15 +186,144 @@ def run_suite(cmd: str, cwd: Path, timeout: int, leg: str = "head") -> int:
     return gate.run_cmd(cmd, cwd, timeout, env=env, capture=False)[0]  # kills the whole tree on timeout
 
 
+# Restore journal. A run that is killed outright (SIGKILL, a cancelled Windows CI job) runs no `finally`, so
+# before each change to the user's checkout we write down how to undo it, inside .git where it is never committed.
+# The next run undoes it first, and only if the checkout still looks exactly as that run left it. (No fsync: this
+# survives a killed process, not a power cut.)
+def _journal(root: Path) -> Path:
+    code, git_dir = gate.git(root, "rev-parse", "--absolute-git-dir")
+    if code != 0:
+        raise SystemExit(f"score: can't find the .git directory: {git_dir[:200]}")
+    return Path(git_dir) / "agentjig-score.json"
+
+
+def journal_set(root: Path, key: str, value: dict | None) -> None:
+    path = _journal(root)
+    data = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    if value is None:
+        data.pop(key, None)
+    else:
+        data[key] = value
+    if not data:
+        path.unlink(missing_ok=True)
+        return
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(data), encoding="utf-8")
+    os.replace(tmp, path)  # atomic: the journal is either the old one or the new one, never half written
+
+
+def recover(root: Path) -> list[str]:
+    """Undo what an interrupted run left behind. Returns what was restored; refuses rather than overwrite edits."""
+    path = _journal(root)
+    if not path.exists():
+        return []
+    if path.with_name("index.lock").exists():  # a git the stopped run started may still be checking out
+        raise SystemExit(f"score: an interrupted run left a restore journal, and {path.with_name('index.lock')} "
+                         f"exists: a git command is still running. Re-run when it finishes; if no git is running, "
+                         f"delete that lock file")
+    try:
+        return _recover(root, path, json.loads(path.read_text(encoding="utf-8")))
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
+        raise SystemExit(f"score: unreadable restore journal {path} ({type(e).__name__}); "
+                         f"check your checkout, then delete it")
+
+
+def _recover(root: Path, path: Path, data: dict) -> list[str]:
+    done = []
+    f = data.get("file")
+    if f:
+        target = root / f["rel"]
+        now = target.read_bytes() if target.exists() else b""
+        original = base64.b64decode(f["original"])
+        if now == original:  # stopped before the mutant, or after restoring it: at most the time is off
+            if target.exists():
+                os.utime(target, (f["atime"], f["mtime"]))
+        elif hashlib.sha256(now).hexdigest() != f["mutant_sha256"]:
+            raise SystemExit(f"score: an interrupted run mutated {f['rel']} and the file has changed since. If you "
+                             f"didn't edit it, `git checkout -- {f['rel']}` restores it; then delete {path}")
+        else:
+            target.write_bytes(original)
+            os.utime(target, (f["atime"], f["mtime"]))
+            done.append(f"restored {f['rel']} (a mutant was left in it)")
+        journal_set(root, "file", None)
+    c = data.get("checkout")
+    if c:
+        at = gate.git(root, "rev-parse", "HEAD")[1].strip()
+        code, on = gate.git(root, "symbolic-ref", "-q", "HEAD")  # full ref: a same-named tag can't confuse it
+        detached, on = code != 0, on.strip()
+        if at == c["head"] and not (c["branch"] and detached):
+            # stopped before the base checkout, partway through git's own checkout, or already put right by hand
+            back = c["branch"] or c["head"][:12]
+            done.append(f"nothing to undo: you are on {back} at the scored commit. If `git status` shows changes "
+                        f"you didn't make, a checkout was cut short: stash your own changes first, then "
+                        f"`git checkout -f {back}` undoes the rest (it discards every uncommitted change)")
+        elif at != c["base"] or not detached:
+            if c["branch"] and on == f"refs/heads/{c['branch']}":
+                raise SystemExit(f"score: an interrupted run's restore journal is out of date: you are already "
+                                 f"back on {c['branch']}. If your checkout looks right, delete {path}")
+            raise SystemExit(f"score: an interrupted run checked out the base commit, and HEAD has moved since; "
+                             f"check out {c['branch'] or c['head']} when your work is safe, then delete {path}")
+        else:
+            back = c["branch"] or c["head"]
+            if c["branch"] and gate.git(root, "rev-parse", "--verify", "-q", f"refs/heads/{c['branch']}")[0] != 0:
+                raise SystemExit(f"score: an interrupted run left the base commit checked out, and branch "
+                                 f"{c['branch']} no longer exists; check out what you want, then delete {path}")
+            # A plain checkout, never -f: git itself refuses to overwrite any edit made since, and carries the
+            # rest along (the clean-checkout check below then stops the run while they're there). The run's own
+            # leftovers are head's versions of the new tests, index included, so they match the target.
+            code, out = git_quiet(root, "checkout", "-q", back)
+            if code != 0:
+                raise SystemExit(f"score: an interrupted run left the base commit checked out, and git won't "
+                                 f"return to {back} without overwriting changes made since: {out[:300]}{_lock_hint(out)} "
+                                 f"Save your work, check out {back}, then delete {path}")
+            if gate.git(root, "rev-parse", "HEAD")[1].strip() != c["head"]:
+                raise SystemExit(f"score: returned to {back}, but it no longer points at the commit that was being "
+                                 f"scored ({c['head'][:12]}); check your branch, then delete {path}")
+            junit = c.get("junit")
+            if junit and gate.git(root, "ls-files", "--error-unmatch", "--", junit)[0] != 0:
+                (root / junit).unlink(missing_ok=True)  # the run's own report; it would block the clean check
+            done.append(f"returned to {c['branch'] or c['head'][:12]} (the base commit was left checked out)")
+        journal_set(root, "checkout", None)
+    return done
+
+
+_SIGNAL = {"in_git": False, "pending": None}
+
+
+def on_term(signum, frame):
+    """SIGTERM or SIGINT (a cancelled CI job, an agent timeout, Ctrl-C) unwinds through every `finally`. While git
+    is checking out, it waits: raising then would kill git mid-write and leave .git/index.lock, so the way back would fail."""
+    if _SIGNAL["in_git"]:
+        _SIGNAL["pending"] = signum
+        return
+    raise SystemExit(f"score: stopped by signal {signum}")
+
+
+def _lock_hint(out: str) -> str:
+    return (" (another git command is running, or one was cut short and left index.lock behind: if no git is "
+            "running, delete that file)") if "index.lock" in out else ""
+
+
+# git in its own process group: a Ctrl-C or a signal to the whole group (a cancelled job) can't kill it mid-checkout
+_OWN_GROUP = ({"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt"
+              else {"start_new_session": True})
+
+
 def git_quiet(root: Path, *args: str) -> tuple[int, str]:
-    """git for the internal checkouts: no hooks, and stderr kept for the error message."""
+    """git for the internal checkouts: no hooks, stderr kept for the error message, never interrupted by a signal."""
     with tempfile.TemporaryDirectory() as hooks:
+        _SIGNAL["in_git"] = True
         try:
             r = subprocess.run(["git", "-c", f"core.hooksPath={hooks}", *args], cwd=root, capture_output=True,
-                               text=True, timeout=600)
+                               text=True, timeout=600, **_OWN_GROUP)
             return r.returncode, (r.stdout + r.stderr).strip()
         except (OSError, subprocess.TimeoutExpired) as e:
             return 1, str(e)
+        finally:
+            _SIGNAL["in_git"] = False
+            signum, _SIGNAL["pending"] = _SIGNAL["pending"], None
+            if signum is not None:
+                raise SystemExit(f"score: stopped by signal {signum}")
 
 
 def junit_cases(path: Path) -> dict[str, str] | None:
@@ -410,14 +541,12 @@ def f2p_p2p(root: Path, base: str, added: dict[str, set[int]], cmd: str, junit: 
     if clash:
         return [f"base tracks files that are ignored and present here, which a base checkout would overwrite: "
                 f"{', '.join(clash[:5])} (move them aside and re-run)"], [], [], facts
-    code, out = git_quiet(root, "checkout", "-q", "--detach", base)
-    if code != 0:
-        return [f"could not check out the base commit: {out[:200]}"], [], [], facts
-
-    def on_term(signum, frame):  # a cancelled CI job or agent timeout still restores the checkout
-        raise SystemExit(f"score: stopped by signal {signum}")
-    old_term = signal.signal(signal.SIGTERM, on_term)
-    try:
+    journal = {"branch": branch, "head": head_sha, "base": base, "junit": junit}
+    journal_set(root, "checkout", journal)
+    try:  # from the base checkout on, the finally goes back, also on SIGTERM (main() turns it into SystemExit)
+        code, out = git_quiet(root, "checkout", "-q", "--detach", base)
+        if code != 0:
+            return [f"could not check out the base commit: {out[:200]}"], [], [], facts
         (root / junit).unlink(missing_ok=True)
         base_code = run_suite(cmd, root, timeout, "base")
         base_cases = junit_cases(root / junit)
@@ -433,11 +562,11 @@ def f2p_p2p(root: Path, base: str, added: dict[str, set[int]], cmd: str, junit: 
         f2p.append(str(e))
         mixed_code, mixed_cases = None, {}
     finally:
-        signal.signal(signal.SIGTERM, old_term)
         code, out = git_quiet(root, "checkout", "-q", "-f", branch or head_sha)
         if code != 0 or gate.git(root, "rev-parse", "HEAD")[1].strip() != head_sha:
-            raise SystemExit(f"score: could not return to {branch or head_sha}: {out[:200]} "
+            raise SystemExit(f"score: could not return to {branch or head_sha}: {out[:200]}{_lock_hint(out)} "
                              f"(recover with: git checkout -f {branch or head_sha})")
+        journal_set(root, "checkout", None)
     (root / junit).unlink(missing_ok=True)
     head_code = run_suite(cmd, root, timeout)
     head_cases = junit_cases(root / junit)
@@ -510,13 +639,17 @@ def run_patched(root: Path, rel: str, new_text: str, cmd: str, timeout: int) -> 
     st = target.stat()
     global _MUTANTS
     _MUTANTS += 1
+    mutant = new_text.encode("utf-8")
+    journal_set(root, "file", {"rel": rel, "original": base64.b64encode(original).decode(), "atime": st.st_atime,
+                               "mtime": st.st_mtime, "mutant_sha256": hashlib.sha256(mutant).hexdigest()})
     try:
-        target.write_bytes(new_text.encode("utf-8"))
+        target.write_bytes(mutant)
         os.utime(target, (st.st_atime, st.st_mtime + 1000 + _MUTANTS))  # a unique key in the mutant bytecode cache
         code = run_suite(cmd, root, timeout, "mutant")
     finally:
         target.write_bytes(original)
         os.utime(target, (st.st_atime, st.st_mtime))  # back exactly as it was, so HEAD's cache stays valid
+        journal_set(root, "file", None)
     return kills_for(code)
 
 
@@ -672,10 +805,17 @@ def score(a) -> dict:
     root = gate.repo_root(Path.cwd())
     if a.base.startswith("-"):
         raise SystemExit("score: --base must be a revision")
+    for line in recover(root):  # first: a HEAD-relative --base (HEAD~1, @{upstream}) must mean the scored commit
+        print(f"score: a previous run was interrupted; {line}", file=sys.stderr)
     code, base = gate.git(root, "rev-parse", "--verify", "--end-of-options", f"{a.base}^{{commit}}")
     if code != 0:
         raise SystemExit(f"score: {a.base} is not a commit")
-    if gate.dirty_files(root):
+    # dirty_files skips generated names (bytecode, coverage, junit*.xml); a *tracked* file with such a name is
+    # still the user's, and the base checkout's `checkout -f` would overwrite an edit to it
+    # status, not diff: `git diff` refreshes the index under index.lock even with --no-optional-locks
+    # (a git that rejects the option fails dirty_files below, which exits on any status error)
+    tracked_edits = bool(gate.git(root, "--no-optional-locks", "status", "--porcelain", "--untracked-files=no")[1])
+    if gate.dirty_files(root) or tracked_edits:
         raise SystemExit("score: needs a clean checkout of the commit being scored")
     cmds = dict(c.split("=", 1) for c in a.gate_cmds or [] if "=" in c)
     cmd = cmds.get("tests")
@@ -858,7 +998,12 @@ def main(argv=None) -> int:
     if (a.holdout_passed is None) != (a.holdout_total is None) or (
             a.holdout_total is not None and not 0 <= a.holdout_passed <= a.holdout_total):
         ap.error("--holdout-passed and --holdout-total go together, with 0 <= passed <= total")
-    r = score(a)
+    old = {sig: signal.signal(sig, on_term) for sig in (signal.SIGTERM, signal.SIGINT)}
+    try:
+        r = score(a)
+    finally:
+        for sig, handler in old.items():
+            signal.signal(sig, handler)
     print(render(r))
     if a.json:
         a.json.parent.mkdir(parents=True, exist_ok=True)

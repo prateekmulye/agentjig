@@ -1031,7 +1031,10 @@ def previous_seal(root: Path, rev: str) -> dict | None:
 
 
 def dirty_files(root: Path) -> list[str]:
-    out = git(root, "status", "--porcelain", "--untracked-files=all")[1]
+    # no optional index lock: a signal that stops this read must not leave .git/index.lock behind
+    code, out = git(root, "--no-optional-locks", "status", "--porcelain", "--untracked-files=all")
+    if code != 0:  # fail closed: an old git that rejects the option must not read as "clean"
+        sys.exit(f"agentjig: git status failed: {out[:300]}")
     return [ln for ln in out.splitlines() if ln and not generated(ln[3:].strip('"'))]
 
 
