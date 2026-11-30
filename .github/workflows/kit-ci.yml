@@ -64,6 +64,7 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
+          $env:AGENTJIG_HOME = Join-Path $env:RUNNER_TEMP 'aj home e2e'   # where the guard writes its audit log
           $ch = Join-Path $env:RUNNER_TEMP 'codex home'
           $sk = Join-Path $env:RUNNER_TEMP 'skills'
           ./tools/install.ps1 -Guard -CodexHome $ch -SkillsDest $sk
@@ -89,6 +90,6 @@ jobs:
           $ok | Set-Content -Encoding utf8NoBOM $okf
           $out3 = pwsh -NoProfile -Command "Get-Content -Raw '$okf' | $cmd"
           if (($out3 -join '').Trim()) { throw "guard did not allow an ordinary command. Output: $out3" }
-          $audit = Get-ChildItem (Join-Path $ch 'hooks\audit') -Filter *.jsonl
+          $audit = Get-ChildItem (Join-Path $env:AGENTJIG_HOME 'audit') -Filter *.jsonl -ErrorAction SilentlyContinue
           if (-not $audit) { throw "no audit log written" }
           Write-Host "OK: guard denies through pwsh and cmd, and writes the audit log"

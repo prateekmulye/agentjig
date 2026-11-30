@@ -127,7 +127,7 @@ if ($Guard) {
   Write-Host "`nGuard installed. Next:"
   Write-Host "  1. In Codex, open /hooks (CLI) or Settings > Hooks (app) and REVIEW + TRUST the agentjig guard hooks."
   Write-Host "  2. Prove it runs: ask Codex to run 'curl -k https://example.com'. It must be BLOCKED, and a new line"
-  Write-Host "     must appear in $(Join-Path $hooksDir 'audit'). If not, the guard is NOT active; see docs/getting-started/github-org-setup.md."
+  Write-Host "     must appear in $(Join-Path $(if ($env:AGENTJIG_HOME) { $env:AGENTJIG_HOME } else { Join-Path $HOME '.agentjig' }) 'audit'). If not, the guard is NOT active; see docs/getting-started/github-org-setup.md."
 }
 
 if (-not $NoProbe -and -not $WhatIfPreference) {
