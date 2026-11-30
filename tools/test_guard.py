@@ -616,7 +616,8 @@ class PatchAndEvents(GuardBase):
             self.assertNotIn("seals", " ".join(self.check(ok)), ok)
         for bad in ("git -C repo fast-import < s", "git --git-dir=.git fast-import < s", "git.exe fast-import < s",
                     '"git" fast-import < s', 'git -C "my dir" fast-import < s', "git -c 'core.x=a b' fast-import < s",
-                    "git-fast-import < s", "/usr/lib/git-core/git-fast-import < s"):
+                    "git-fast-import < s", "/usr/lib/git-core/git-fast-import < s",
+                    '"git" notes --ref=agentjig append -m forged HEAD', "git.exe notes --ref=agentjig add -m x HEAD"):
             self.deny(bad, "seals")
         # a pre-existing symlink into .agentjig is resolved, relative to the event's cwd
         (self.repo / ".agentjig").mkdir()

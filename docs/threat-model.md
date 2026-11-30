@@ -107,6 +107,11 @@ has run only on its own test fixtures.
   test removed while a new test of the same name appears elsewhere isn't caught. (A test still in the report but
   skipped or failing always counts as lost.)
 
+**Known local-guard gaps (deliberate evasion, out of scope; CI is the binding control):** abbreviated long options
+such as `git notes --r=agentjig`; deleting the guard's own files by a relative path while working inside the
+agentjig repository itself; and an edit whose replacement text alone looks harmless (`True` → `False`) but makes the
+file say `verify=False`. The guard reads the command or the changed fragment, not the resulting file.
+
 In GitHub Actions, each review item is also a warning annotation (GitHub may cap how many it shows per step) and the
 report goes to the job summary: removals are always listed in full, other items are capped with a count.
 

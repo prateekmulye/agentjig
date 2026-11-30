@@ -761,7 +761,7 @@ def check_command(cmd: str, cwd: str, pol: dict) -> list[str]:
         seal_ref = re.search(r"(?i)(refs[\\/])?notes[\\/]agentjig|--ref[=\s]+[\"']?(refs/notes/)?agentjig\b|"
                              r"notesref\s*=\s*[\"']?(refs/notes/)?agentjig\b", s)
         # options are disjoint (a -C/-c value can't start with "-"), so matching stays linear (CodeQL py/redos)
-        notes_write = re.search(r"(?i)\bgit\b(?:\s+(?:-[Cc]\s+[^\s-]\S*|-[\w-]+(?:=\S*)?))*\s+notes\b(\s+--ref[=\s]+\S+)?"
+        notes_write = re.search(r"(?i)\bgit(\.exe)?\b[\"']?(?:\s+(?:-[Cc]\s+[^\s-]\S*|-[\w-]+(?:=\S*)?))*\s+notes\b(\s+--ref[=\s]+\S+)?"
                                 r"\s+(add|append|copy|edit|merge|remove|prune|get-ref)\b", s)
         ref_write = re.search(r"(?i)\b(update-ref|symbolic-ref|fast-import)\b|(^|\s)(?!\+?refs/notes/agentjig:)\+?\S+:\+?refs/notes/agentjig\b|"
                               r"\bfetch\b(\s+-\S+)*\s+(?!origin\b)[^\s-]\S*\s+.*:\+?refs/notes/agentjig\b", s) \
